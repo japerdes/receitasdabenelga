@@ -42,6 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({ savedCount, onOpenSaved, onNavig
   const ringFillRef = React.useRef<SVGCircleElement | null>(null);
   const tooltipPctRef = React.useRef<HTMLSpanElement | null>(null);
   const mobileFillRef = React.useRef<HTMLDivElement | null>(null);
+  const desktopFillRef = React.useRef<HTMLDivElement | null>(null);
   const activeSectionRef = React.useRef('inicio');
 
   useEffect(() => {
@@ -77,6 +78,9 @@ export const Navbar: React.FC<NavbarProps> = ({ savedCount, onOpenSaved, onNavig
       }
       if (mobileFillRef.current) {
         mobileFillRef.current.style.transform = `scaleX(${(pct / 100).toFixed(4)})`;
+      }
+      if (desktopFillRef.current) {
+        desktopFillRef.current.style.transform = `scaleX(${(pct / 100).toFixed(4)})`;
       }
 
       const probeY = y + window.innerHeight * 0.36;
@@ -138,6 +142,10 @@ export const Navbar: React.FC<NavbarProps> = ({ savedCount, onOpenSaved, onNavig
 
   return (
     <>
+      <div className="global-scroll-rail" aria-hidden="true">
+        <div ref={desktopFillRef} className="global-scroll-fill" />
+      </div>
+
       {/* Desktop Vertical Floating Left Dock */}
       <aside className="vnav-dock" aria-label="Navegação principal">
         <a

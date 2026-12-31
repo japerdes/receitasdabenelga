@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -77,6 +79,7 @@ const MAX_MESSAGE = 500;
 const COOLDOWN_MS = 15000;
 
 export const FooterContact: React.FC = () => {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const { isReady, requestToken } = useRecaptcha();
   const [name, setName] = useState('');
   const [topic, setTopic] = useState(TOPICS[0].id);
@@ -139,8 +142,110 @@ export const FooterContact: React.FC = () => {
   )}&body=${encodeURIComponent(composedText)}`;
   const primarySendUrl = channel === 'whatsapp' ? whatsappSendUrl : mailtoSendUrl;
 
+  // Signature #7 — Split header + Fanned 4-channel cards + Postcard landing & Seal stamp
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const mm = gsap.matchMedia();
+
+    const ctx = gsap.context(() => {
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.contact-masthead > div:first-child', {
+          x: -28,
+          opacity: 0,
+          duration: 0.78,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.contact-origin-pill', {
+          x: 28,
+          scale: 0.95,
+          opacity: 0,
+          duration: 0.78,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.channel-card', {
+          y: 36,
+          rotate: (i: number) => (i - 1.5) * 2.4,
+          opacity: 0,
+          stagger: 0.08,
+          duration: 0.72,
+          ease: 'back.out(1.35)',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.contact-channels-grid',
+            start: 'top 88%',
+            once: true,
+          },
+        });
+
+        gsap.from('.postcard-shell', {
+          y: 42,
+          rotate: -1.2,
+          scale: 0.97,
+          opacity: 0,
+          duration: 0.82,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.postcard-shell',
+            start: 'top 88%',
+            once: true,
+          },
+        });
+
+        gsap.from('.postcard-stamp', {
+          scale: 1.32,
+          rotate: -9,
+          opacity: 0,
+          duration: 0.55,
+          delay: 0.2,
+          ease: 'back.out(2.2)',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.postcard-shell',
+            start: 'top 86%',
+            once: true,
+          },
+        });
+
+        gsap.from('.footer-section .gingham-rule', {
+          scaleX: 0,
+          transformOrigin: 'center center',
+          duration: 0.85,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: '.footer-section .gingham-rule',
+            start: 'top 95%',
+            once: true,
+          },
+        });
+      });
+    }, section);
+
+    return () => {
+      mm.revert();
+      ctx.revert();
+      ScrollTrigger.refresh();
+    };
+  }, []);
+
   return (
-    <footer id="contacto" className="footer-section">
+    <footer id="contacto" className="footer-section" ref={sectionRef}>
       <div className="container">
         {/* 1. Balanced Editorial Contact Masthead */}
         <div className="contact-masthead">

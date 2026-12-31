@@ -2587,7 +2587,6 @@ a {
   overflow: hidden;
   box-shadow: 0 14px 36px -24px rgba(30, 21, 19, 0.22), inset 0 1px 0 var(--surface-highlight);
   transition: transform 0.38s var(--ease-editorial), box-shadow 0.38s ease, border-color 0.32s ease;
-  animation: cardFadeIn 0.45s var(--ease-editorial) both;
 }
 
 @keyframes cardFadeIn {
@@ -3923,7 +3922,6 @@ a {
   cursor: pointer;
   grid-column: span 4;
   transition: transform 0.36s var(--ease-editorial), box-shadow 0.36s ease, border-color 0.28s ease;
-  animation: cardFadeIn 0.42s var(--ease-editorial) both;
 }
 
 .album-filtered-grid .album-frame {
@@ -8705,11 +8703,385 @@ html[data-template="03"] .recipe-card.is-lead {
 }
 
 
-/* GPU paint/layout containment on individual grid cards (safe with GSAP ScrollTrigger) */
+/* GPU layout containment on individual grid cards (allows 3D perspective & shadows) */
 .recipe-card,
 .album-frame,
 .timeline-card,
 .vstudio-ep-card,
 .channel-card {
-  contain: layout style paint;
+  contain: layout style;
+}
+
+/* ==========================================================================
+   Global Motion Choreography — Animated Buttons, 3D Tilt, Foil & Scroll Rail
+   ========================================================================== */
+
+/* 1. Top GPU Reading Progress Rail */
+.global-scroll-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 160;
+  pointer-events: none;
+  background: transparent;
+}
+
+.global-scroll-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--rose) 0%, var(--terracotta) 48%, var(--saffron) 76%, var(--ceramic-teal) 100%);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.45);
+  will-change: transform;
+}
+
+/* 2. Magnetic Buttons, Tactile Ripple Burst & Elastic Press */
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.lead-primary-cta,
+.lead-save-cta,
+.open-recipe-pill,
+.showcase-open-btn,
+.explorer-open-btn,
+.catalog-shelf-btn,
+.saved-notebook-btn,
+.filter-pill,
+.smart-seg-btn,
+.archive-filter-pill,
+.topic-pill,
+.channel-btn,
+.vstudio-watch-btn {
+  position: relative;
+  overflow: hidden;
+  translate: var(--mag-x, 0px) var(--mag-y, 0px);
+  transition:
+    translate 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.26s ease,
+    box-shadow 0.28s ease,
+    border-color 0.26s ease,
+    color 0.24s ease;
+}
+
+.vnav-btn,
+.vnav-brand,
+.explorer-shuffle-btn {
+  translate: var(--mag-x, 0px) var(--mag-y, 0px);
+  transition:
+    translate 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+/* Click ripple burst (::before) */
+.btn-primary::before,
+.btn-secondary::before,
+.btn-ghost::before,
+.lead-primary-cta::before,
+.lead-save-cta::before,
+.open-recipe-pill::before,
+.showcase-open-btn::before,
+.explorer-open-btn::before,
+.catalog-shelf-btn::before,
+.saved-notebook-btn::before,
+.filter-pill::before,
+.smart-seg-btn::before,
+.archive-filter-pill::before,
+.topic-pill::before,
+.channel-btn::before,
+.vstudio-watch-btn::before {
+  content: '';
+  position: absolute;
+  left: var(--tap-x, 50%);
+  top: var(--tap-y, 50%);
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.48) 0%, rgba(var(--accent-rgb), 0.16) 55%, transparent 72%);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.is-rippling::before {
+  animation: btnRippleBurst 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes btnRippleBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* Silk diagonal shimmer sweep on primary CTAs (::after) */
+.btn-primary::after,
+.lead-primary-cta::after,
+.showcase-open-btn::after,
+.explorer-open-btn::after,
+.vstudio-watch-btn::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.36) 50%,
+    transparent 76%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-primary:hover::after,
+.lead-primary-cta:hover::after,
+.showcase-open-btn:hover::after,
+.explorer-open-btn:hover::after,
+.vstudio-watch-btn:hover::after {
+  transform: translateX(150%) skewX(-18deg);
+}
+
+.btn-primary > *,
+.btn-secondary > *,
+.lead-primary-cta > *,
+.showcase-open-btn > *,
+.explorer-open-btn > *,
+.vstudio-watch-btn > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Elastic spring active press */
+.btn-primary:active,
+.btn-secondary:active,
+.btn-ghost:active,
+.lead-primary-cta:active,
+.lead-save-cta:active,
+.open-recipe-pill:active,
+.showcase-open-btn:active,
+.explorer-open-btn:active,
+.catalog-shelf-btn:active,
+.saved-notebook-btn:active,
+.filter-pill:active,
+.smart-seg-btn:active,
+.archive-filter-pill:active,
+.topic-pill:active,
+.vstudio-watch-btn:active {
+  transform: scale(0.955);
+}
+
+/* 3. Directional Micro-Choreography on Button Icons */
+.open-recipe-pill svg:last-child,
+.lead-primary-cta svg:last-child,
+.catalog-shelf-btn svg:last-child,
+.hero-catalogs-all svg:last-child,
+.explorer-open-btn svg:last-child,
+.memoir-fb-link svg:last-child {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.open-recipe-pill:hover svg:last-child,
+.recipe-card:hover .open-recipe-pill svg:last-child,
+.lead-primary-cta:hover svg:last-child,
+.catalog-shelf-btn:hover svg:last-child,
+.hero-catalogs-all:hover svg:last-child,
+.explorer-open-btn:hover svg:last-child,
+.memoir-fb-link:hover svg:last-child {
+  transform: translateX(4px);
+}
+
+.btn-primary svg:first-child,
+.btn-secondary svg:last-child {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btn-primary:hover svg:first-child {
+  transform: rotate(-10deg) scale(1.12);
+}
+
+.btn-secondary:hover svg:last-child {
+  transform: translate(3px, 3px);
+}
+
+.filter-pill:hover .filter-pill-avatar {
+  transform: scale(1.14) rotate(-5deg);
+}
+
+/* 4. Album frame counter-drift variable (safe alongside :hover transform) */
+.album-frame {
+  translate: 0 var(--album-drift, 0px);
+}
+
+/* 5. 3D VisionOS Card Tilt & Specular Cursor Sheen (fine pointer hover only) */
+@media (hover: hover) and (pointer: fine) {
+  .recipe-card,
+  .channel-card,
+  .vstudio-ep-card,
+  .timeline-card,
+  .hero-bento-dish,
+  .hero-metric-tile,
+  .author-profile-card,
+  .album-summary-card {
+    position: relative;
+    transform-style: preserve-3d;
+    transition:
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.34s ease,
+      border-color 0.28s ease;
+  }
+
+  .recipe-card:hover,
+  .channel-card:hover,
+  .vstudio-ep-card:hover,
+  .timeline-card:hover,
+  .hero-bento-dish:hover,
+  .hero-metric-tile:hover,
+  .author-profile-card:hover,
+  .album-summary-card:hover {
+    transform: perspective(1100px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  }
+
+  .recipe-card::after,
+  .channel-card::after,
+  .vstudio-ep-card::after,
+  .timeline-card::after,
+  .hero-metric-tile::after,
+  .author-profile-card::after,
+  .album-summary-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    background: radial-gradient(
+      340px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(var(--accent-rgb), 0.06) 36%,
+      transparent 70%
+    );
+    transition: opacity 0.32s ease;
+  }
+
+  .recipe-card:hover::after,
+  .channel-card:hover::after,
+  .vstudio-ep-card:hover::after,
+  .timeline-card:hover::after,
+  .hero-metric-tile:hover::after,
+  .author-profile-card:hover::after,
+  .album-summary-card:hover::after {
+    opacity: 1;
+  }
+}
+
+/* 6. Animated Editorial Foil Gradient on Display Italic Headings */
+.hero-title em,
+.section-heading em {
+  background: linear-gradient(
+    110deg,
+    var(--rose) 0%,
+    var(--rose-deep) 32%,
+    var(--terracotta) 54%,
+    var(--saffron) 70%,
+    var(--rose) 92%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--rose);
+  animation: foilFlow 9s ease-in-out infinite;
+}
+
+@keyframes foilFlow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* 7. Living Ambient Ornaments & Pulsing Status Dots */
+.hero-azulejo-orb {
+  animation: orbSpin 95s linear infinite;
+}
+
+@keyframes orbSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.eyebrow svg {
+  animation: sparklePulse 3.4s ease-in-out infinite;
+}
+
+@keyframes sparklePulse {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.18) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+.hero-bento-dot,
+.showcase-live-dot,
+.explorer-spot-dot {
+  animation: liveHalo 2.6s ease-in-out infinite;
+}
+
+@keyframes liveHalo {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.48);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(var(--accent-rgb), 0);
+  }
+}
+
+/* 8. Respect Reduced Motion Globally */
+@media (prefers-reduced-motion: reduce) {
+  .hero-title em,
+  .section-heading em {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--rose);
+    animation: none;
+  }
+  .hero-azulejo-orb,
+  .eyebrow svg,
+  .hero-bento-dot,
+  .showcase-live-dot,
+  .explorer-spot-dot,
+  .is-rippling::before {
+    animation: none !important;
+  }
+  .btn-primary::after,
+  .lead-primary-cta::after,
+  .showcase-open-btn::after,
+  .explorer-open-btn::after,
+  .vstudio-watch-btn::after {
+    display: none;
+  }
 }

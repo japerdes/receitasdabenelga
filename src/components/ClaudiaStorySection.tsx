@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   Calendar,
   ChevronLeft,
@@ -20,36 +21,136 @@ export const ClaudiaStorySection: React.FC = () => {
   const [activeNoteIdx, setActiveNoteIdx] = useState(0);
 
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const mm = gsap.matchMedia();
+
     const ctx = gsap.context(() => {
-      gsap.from('.memoir-spread', {
-        y: 30,
-        opacity: 0,
-        duration: 0.78,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '.memoir-spread',
-          start: 'top 86%',
-          once: true,
-        },
-      });
+      // Signature #4 — Split masthead + 3D Book Unfold + Scrubbed Timeline Line
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.story-masthead-copy', {
+          x: -28,
+          opacity: 0,
+          duration: 0.78,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
 
-      gsap.from('.timeline-card', {
-        y: 26,
-        opacity: 0,
-        stagger: 0.09,
-        duration: 0.68,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '.timeline-strip',
-          start: 'top 88%',
-          once: true,
-        },
-      });
-    }, sectionRef);
+        gsap.from('.author-profile-card', {
+          x: 28,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.8,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
 
-    return () => ctx.revert();
+        gsap.from('.memoir-left', {
+          rotateY: 11,
+          x: -24,
+          opacity: 0,
+          transformPerspective: 1200,
+          transformOrigin: 'right center',
+          duration: 0.9,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.memoir-spread',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.memoir-right', {
+          rotateY: -11,
+          x: 24,
+          opacity: 0,
+          transformPerspective: 1200,
+          transformOrigin: 'left center',
+          duration: 0.9,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.memoir-spread',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.timeline-rule', {
+          scaleX: 0,
+          duration: 0.8,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: '.timeline-block',
+            start: 'top 88%',
+            once: true,
+          },
+        });
+
+        const connector = section.querySelector('.timeline-connector-line');
+        if (connector) {
+          gsap.fromTo(
+            connector,
+            { scaleX: 0, transformOrigin: 'left center' },
+            {
+              scaleX: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '.timeline-strip',
+                start: 'top 84%',
+                end: 'bottom 68%',
+                scrub: 0.5,
+              },
+            }
+          );
+        }
+
+        gsap.from('.timeline-card', {
+          y: 28,
+          opacity: 0,
+          stagger: 0.09,
+          duration: 0.68,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.timeline-strip',
+            start: 'top 88%',
+            once: true,
+          },
+        });
+
+        gsap.from('.timeline-node', {
+          scale: 0.5,
+          duration: 0.55,
+          stagger: 0.09,
+          ease: 'back.out(2)',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: '.timeline-strip',
+            start: 'top 88%',
+            once: true,
+          },
+        });
+      });
+    }, section);
+
+    return () => {
+      mm.revert();
+      ctx.revert();
+      ScrollTrigger.refresh();
+    };
   }, []);
 
   const totalChapters = STORY_NOTES.length;

@@ -53,28 +53,154 @@ export const PhotoArchiveGallery: React.FC<PhotoArchiveGalleryProps> = ({
     [indexedPhotos, activeFilter]
   );
 
+  // Signature #5 — Masthead split + Filter pill wave (once)
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const mm = gsap.matchMedia();
     const ctx = gsap.context(() => {
-      gsap.from('.album-frame', {
-        y: 26,
-        opacity: 0,
-        stagger: 0.04,
-        duration: 0.65,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '.album-mosaic, .album-filtered-grid',
-          start: 'top 86%',
-          once: true,
-        },
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.album-masthead > div:first-child', {
+          x: -28,
+          opacity: 0,
+          duration: 0.78,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.album-summary-card', {
+          x: 28,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.78,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.archive-filter-pill', {
+          y: 14,
+          opacity: 0,
+          stagger: 0.05,
+          duration: 0.5,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.archive-filter-bar',
+            start: 'top 90%',
+            once: true,
+          },
+        });
       });
-    }, sectionRef);
+    }, section);
 
     return () => {
+      mm.revert();
       ctx.revert();
-      ScrollTrigger.refresh();
     };
   }, []);
+
+  // Camera Shutter Iris reveal + counter-drift parallax on mosaic
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const mm = gsap.matchMedia();
+    const ctx = gsap.context(() => {
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const frames = section.querySelectorAll<HTMLElement>('.album-frame');
+        if (frames.length > 0) {
+          gsap.set(frames, {
+            clipPath: 'inset(12% 9% 12% 9% round 24px)',
+            opacity: 0,
+            y: 24,
+          });
+          ScrollTrigger.batch(frames, {
+            start: 'top 90%',
+            once: true,
+            onEnter: (batch) => {
+              gsap.to(batch, {
+                clipPath: 'inset(0% 0% 0% 0% round 24px)',
+                opacity: 1,
+                y: 0,
+                duration: 0.72,
+                stagger: 0.055,
+                ease: 'power3.out',
+                overwrite: true,
+                clearProps: 'clipPath,opacity,transform',
+              });
+              const imgs = batch
+                .map((el) => el.querySelector('img'))
+                .filter((img): img is HTMLImageElement => Boolean(img));
+              if (imgs.length > 0) {
+                gsap.fromTo(
+                  imgs,
+                  { scale: 1.14 },
+                  {
+                    scale: 1,
+                    duration: 0.85,
+                    stagger: 0.055,
+                    ease: 'power3.out',
+                    clearProps: 'transform',
+                  }
+                );
+              }
+            },
+          });
+          ScrollTrigger.refresh();
+          frames.forEach((frame) => {
+            if (frame.getBoundingClientRect().top < window.innerHeight * 0.94) {
+              gsap.to(frame, {
+                clipPath: 'inset(0% 0% 0% 0% round 24px)',
+                opacity: 1,
+                y: 0,
+                duration: 0.56,
+                ease: 'power3.out',
+                overwrite: true,
+                clearProps: 'clipPath,opacity,transform',
+              });
+            }
+          });
+        }
+      });
+
+      if (activeFilter === 'todos') {
+        mm.add('(min-width: 960px) and (prefers-reduced-motion: no-preference)', () => {
+          const frames = section.querySelectorAll<HTMLElement>('.album-frame');
+          frames.forEach((frame, idx) => {
+            const drift = idx % 2 === 0 ? -12 : 12;
+            gsap.fromTo(
+              frame,
+              { '--album-drift': `${-drift}px` },
+              {
+                '--album-drift': `${drift}px`,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: frame,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: true,
+                },
+              }
+            );
+          });
+        });
+      }
+    }, section);
+
+    return () => {
+      mm.revert();
+      ctx.revert();
+    };
+  }, [activeFilter]);
 
   useEffect(() => {
     if (lightboxIndex === null) return;

@@ -63,25 +63,103 @@ export const ReelsVideoSection: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [isInView, isPageVisible, isPaused, isHovered, activeIdx]);
 
-  // Smooth scroll entrance animation
+  // Signature #6 — Split masthead + 3D Phone Stage + Diagonal Playlist Wave + Episode Lift
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const mm = gsap.matchMedia();
+
     const ctx = gsap.context(() => {
-      gsap.from('.vstudio-reveal', {
-        y: 26,
-        opacity: 0,
-        stagger: 0.1,
-        duration: 0.72,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 84%',
-          once: true,
-        },
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.vstudio-masthead > div:first-child', {
+          x: -28,
+          opacity: 0,
+          duration: 0.78,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.vstudio-channels', {
+          x: 28,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.78,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.vstudio-phone', {
+          y: 56,
+          rotate: -4.5,
+          scale: 0.92,
+          opacity: 0,
+          duration: 0.85,
+          ease: 'back.out(1.3)',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.vstudio-theater',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.vstudio-active-card', {
+          y: 26,
+          opacity: 0,
+          duration: 0.72,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.vstudio-theater',
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.vstudio-track-item', {
+          x: 28,
+          y: 12,
+          opacity: 0,
+          stagger: 0.05,
+          duration: 0.56,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.vstudio-track-grid',
+            start: 'top 88%',
+            once: true,
+          },
+        });
+
+        gsap.from('.vstudio-ep-card', {
+          y: 34,
+          scale: 0.95,
+          opacity: 0,
+          stagger: 0.1,
+          duration: 0.7,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.vstudio-longform-grid',
+            start: 'top 88%',
+            once: true,
+          },
+        });
       });
-    }, sectionRef);
+    }, section);
 
     return () => {
+      mm.revert();
       ctx.revert();
       ScrollTrigger.refresh();
     };

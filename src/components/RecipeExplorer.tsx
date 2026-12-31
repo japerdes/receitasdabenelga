@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
   BookOpen,
@@ -112,6 +114,7 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
   onSelectRecipe,
   progressTick = 0,
 }) => {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [quickFastOnly, setQuickFastOnly] = useState(false);
   const [quickSimpleOnly, setQuickSimpleOnly] = useState(false);
   const [sortByFastest, setSortByFastest] = useState(false);
@@ -246,6 +249,150 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
     setSortByFastest(false);
     if (showSavedOnly) onToggleSavedOnly();
   };
+
+  // Signature #3 — Masthead split + Spotlight Dock landing (once)
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const mm = gsap.matchMedia();
+    const ctx = gsap.context(() => {
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.explorer-masthead-copy', {
+          x: -32,
+          opacity: 0,
+          duration: 0.78,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+        gsap.from('.explorer-spotlight-widget', {
+          x: 32,
+          scale: 0.95,
+          opacity: 0,
+          duration: 0.8,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+        gsap.from('.explorer-toolbar', {
+          y: 24,
+          scale: 0.98,
+          opacity: 0,
+          duration: 0.72,
+          ease: 'back.out(1.25)',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.explorer-toolbar',
+            start: 'top 90%',
+            once: true,
+          },
+        });
+      });
+    }, section);
+
+    return () => {
+      mm.revert();
+      ctx.revert();
+    };
+  }, []);
+
+  // Re-bind shelf unfurl & 3D card-deal batch whenever filters change
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const mm = gsap.matchMedia();
+    const ctx = gsap.context(() => {
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const shelves = section.querySelectorAll<HTMLElement>('.catalog-shelf-header');
+        shelves.forEach((header) => {
+          gsap.from(header, {
+            x: -28,
+            opacity: 0,
+            duration: 0.65,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: header,
+              start: 'top 90%',
+              once: true,
+            },
+          });
+          const thumb = header.querySelector('.catalog-shelf-thumb');
+          if (thumb) {
+            gsap.from(thumb, {
+              scale: 0.7,
+              rotate: -8,
+              duration: 0.62,
+              ease: 'back.out(1.8)',
+              clearProps: 'transform',
+              scrollTrigger: {
+                trigger: header,
+                start: 'top 90%',
+                once: true,
+              },
+            });
+          }
+        });
+
+        const cards = section.querySelectorAll<HTMLElement>('.recipe-card');
+        if (cards.length > 0) {
+          gsap.set(cards, {
+            opacity: 0,
+            y: 42,
+            rotateX: 10,
+            scale: 0.95,
+            transformPerspective: 1000,
+          });
+          ScrollTrigger.batch(cards, {
+            start: 'top 92%',
+            once: true,
+            onEnter: (batch) => {
+              gsap.to(batch, {
+                opacity: 1,
+                y: 0,
+                rotateX: 0,
+                scale: 1,
+                duration: 0.62,
+                stagger: 0.065,
+                ease: 'power3.out',
+                overwrite: true,
+                clearProps: 'transform,opacity',
+              });
+            },
+          });
+          // Safety reveal for cards already inside or above the viewport on filter switch
+          ScrollTrigger.refresh();
+          cards.forEach((card) => {
+            if (card.getBoundingClientRect().top < window.innerHeight * 0.94) {
+              gsap.to(card, {
+                opacity: 1,
+                y: 0,
+                rotateX: 0,
+                scale: 1,
+                duration: 0.52,
+                ease: 'power3.out',
+                overwrite: true,
+                clearProps: 'transform,opacity',
+              });
+            }
+          });
+        }
+      });
+    }, section);
+
+    return () => {
+      mm.revert();
+      ctx.revert();
+    };
+  }, [activeCategory, showSavedOnly, quickFastOnly, quickSimpleOnly, sortByFastest, searchQuery]);
 
   const renderRecipeGrid = (items: Recipe[]) => {
     const hasLeadCard = items.length % 3 === 1;
@@ -424,7 +571,7 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
   };
 
   return (
-    <section id="receitas" className="explorer-section">
+    <section id="receitas" className="explorer-section" ref={sectionRef}>
       <div className="container">
         {/* Balanced 2-Column Editorial Masthead */}
         <div className="explorer-masthead">

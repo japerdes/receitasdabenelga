@@ -79,9 +79,10 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
 
       if (!prefersReduced) {
         gsap.from('.hero-line-inner', {
-          yPercent: 112,
+          yPercent: 115,
+          rotate: 2,
           opacity: 0,
-          duration: 0.95,
+          duration: 0.96,
           stagger: 0.11,
           ease: 'power4.out',
           clearProps: 'transform,opacity',
@@ -90,26 +91,48 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
         gsap.from('.hero-fade', {
           y: 22,
           opacity: 0,
-          duration: 0.8,
+          duration: 0.78,
           stagger: 0.08,
           delay: 0.18,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
 
-        gsap.from('.hero-bento-card', {
-          y: 28,
-          scale: 0.97,
+        gsap.from('.hero-metric-tile', {
+          scale: 0.88,
+          y: 20,
           opacity: 0,
-          duration: 0.88,
-          stagger: 0.11,
-          delay: 0.15,
+          duration: 0.65,
+          stagger: 0.06,
+          delay: 0.28,
+          ease: 'back.out(1.4)',
+          clearProps: 'transform,opacity',
+        });
+
+        gsap.from('.hero-catalog-tile', {
+          y: 18,
+          scale: 0.94,
+          opacity: 0,
+          duration: 0.62,
+          stagger: 0.055,
+          delay: 0.36,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
 
-        gsap.to('.hero-bento-portrait', {
-          y: -24,
+        gsap.from('.hero-bento-card', {
+          y: 30,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.9,
+          stagger: 0.11,
+          delay: 0.14,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
+
+        gsap.to('.hero-copy-col', {
+          y: -16,
           ease: 'none',
           scrollTrigger: {
             trigger: heroRef.current,
@@ -119,8 +142,8 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
           },
         });
 
-        gsap.to('.hero-bento-dish', {
-          y: -14,
+        gsap.to('.hero-bento-portrait', {
+          y: -34,
           ease: 'none',
           scrollTrigger: {
             trigger: heroRef.current,
@@ -129,6 +152,32 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
             scrub: true,
           },
         });
+
+        const dishCards = heroRef.current?.querySelectorAll('.hero-bento-dish');
+        if (dishCards && dishCards[0]) {
+          gsap.to(dishCards[0], {
+            y: -14,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          });
+        }
+        if (dishCards && dishCards[1]) {
+          gsap.to(dishCards[1], {
+            y: -26,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          });
+        }
       }
 
       const followersEl = heroRef.current?.querySelector('[data-count="58"]');

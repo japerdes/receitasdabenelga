@@ -52,13 +52,12 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
     const mm = gsap.matchMedia();
 
     const ctx = gsap.context(() => {
-      // Staggered entrance reveal (respects reduced motion)
+      // Signature #2 — Opposite-split masthead + viewport reveal
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('.showcase-reveal', {
-          y: 26,
+        gsap.from('.showcase-masthead-copy', {
+          x: -36,
           opacity: 0,
-          duration: 0.75,
-          stagger: 0.1,
+          duration: 0.82,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
@@ -67,14 +66,45 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
             once: true,
           },
         });
+
+        gsap.from('.showcase-console-card', {
+          x: 36,
+          scale: 0.95,
+          opacity: 0,
+          duration: 0.84,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+
+        gsap.from('.showcase-viewport.showcase-reveal, .showcase-progress-rail.showcase-reveal', {
+          y: 26,
+          opacity: 0,
+          duration: 0.78,
+          stagger: 0.12,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 78%',
+            once: true,
+          },
+        });
       });
 
-      // Desktop pinned horizontal scrollytelling with dual-layer parallax
+      // Desktop pinned horizontal scrollytelling with velocity skew & dual-layer parallax
       mm.add('(min-width: 960px) and (prefers-reduced-motion: no-preference)', () => {
         const getScrollAmount = () => {
           if (!trackRef.current || !viewportRef.current) return 0;
           return Math.max(0, trackRef.current.scrollWidth - viewportRef.current.clientWidth);
         };
+
+        const skewTo = gsap.quickTo(track, 'skewX', { duration: 0.35, ease: 'power3.out' });
+        let resetSkewCall: gsap.core.Tween | null = null;
 
         const tween = gsap.to(track, {
           x: () => -getScrollAmount(),
@@ -87,6 +117,11 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
             scrub: 0.75,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
+              const targetSkew = gsap.utils.clamp(-2.2, 2.2, self.getVelocity() / -1400);
+              skewTo(targetSkew);
+              resetSkewCall?.kill();
+              resetSkewCall = gsap.delayedCall(0.14, () => skewTo(0));
+
               if (progressFillRef.current) {
                 const minScale = recipes.length > 0 ? 1 / recipes.length : 0.16;
                 const scale = minScale + self.progress * (1 - minScale);

@@ -12,6 +12,7 @@ import { ReelsVideoSection } from './components/ReelsVideoSection';
 import { FooterContact } from './components/FooterContact';
 import { RecaptchaProvider } from './components/RecaptchaProvider';
 import { PHOTO_ARCHIVE, Recipe, RECIPES, RecipeCategory } from './data/benelgaData';
+import { initMotionEngine } from './utils/motionEngine';
 
 const loadRecipeModal = () =>
   import('./components/RecipeModal').then((m) => ({ default: m.RecipeModal }));
@@ -41,6 +42,9 @@ export default function App() {
       // ignore storage restrictions
     }
   }, []);
+
+  // Global delegated micro-interactions (ripples, magnetic buttons, 3D card tilt)
+  useEffect(() => initMotionEngine(), []);
 
   // Preload RecipeModal chunk during idle time so opening a recipe is instant
   useEffect(() => {
