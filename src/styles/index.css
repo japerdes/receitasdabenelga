@@ -114,11 +114,15 @@ input,
 textarea,
 select {
   font-family: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 a {
   color: inherit;
   text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .container {
@@ -7534,8 +7538,20 @@ a {
   }
 }
 
+/* Large Desktop & 4K Displays */
+@media (min-width: 1680px) {
+  :root {
+    --container-max: 1400px;
+  }
+}
+
 /* Horizontal Touch-Swipeable Filter Rails (<= 768px) */
 @media (max-width: 768px) {
+  .search-box input,
+  .input-with-icon input,
+  .postcard-textarea {
+    font-size: 16px;
+  }
   .archive-filter-bar,
   .reels-filter-bar {
     flex-wrap: nowrap;
@@ -7628,6 +7644,10 @@ a {
   .hero-bento-dish-bar strong {
     font-size: 0.84rem;
   }
+  .hero-catalogs-head {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
   .hero-catalogs-bar {
     padding: 0.95rem;
     border-radius: 20px;
@@ -7654,6 +7674,13 @@ a {
     width: 48px;
     height: 48px;
     border-radius: 13px;
+  }
+  .catalog-shelf-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .showcase-filmstrip {
+    gap: 0.34rem;
   }
   .showcase-film-thumb {
     height: 44px;
@@ -7717,7 +7744,15 @@ a {
   }
   .search-box {
     width: 100%;
+    min-width: 0;
     flex: 1 1 auto;
+  }
+  .search-box input {
+    padding: 0 5.35rem 0 2.5rem;
+  }
+  .search-inline-count {
+    font-size: 0.66rem;
+    padding: 0.2rem 0.46rem;
   }
   .explorer-toolbar {
     padding: 0.88rem;
@@ -7729,6 +7764,10 @@ a {
   }
   .explorer-toolbar-actions {
     justify-content: space-between;
+  }
+  .saved-notebook-btn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
   .explorer-smart-capsule {
     flex: 1 1 100%;
@@ -7748,6 +7787,27 @@ a {
   .brand-sub {
     display: none;
   }
+  .mnav-bar {
+    padding: 0.45rem 0.62rem;
+    gap: 0.5rem;
+  }
+  .brand-lockup {
+    font-size: 0.88rem;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+  .brand-avatar {
+    width: 34px;
+    height: 34px;
+  }
+  .saved-pill {
+    padding: 0.36rem 0.62rem;
+    font-size: 0.78rem;
+  }
+  .nav-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
   /* Ergonomic Bottom-Sheet Modals on Phones */
   .modal-backdrop {
     align-items: flex-end;
@@ -7765,11 +7825,40 @@ a {
     height: 44px;
   }
   .rmodal-topbar {
-    padding: 0.68rem 0.9rem;
+    padding: 0.62rem 0.75rem;
+    gap: 0.48rem 0.35rem;
+  }
+  .rmodal-topbar-left,
+  .rmodal-topbar-right {
+    gap: 0.28rem;
+    flex-wrap: nowrap;
+  }
+  .rmodal-recipe-counter {
+    font-size: 0.66rem;
+    padding: 0 0.26rem;
   }
   .rmodal-cat-tag,
-  .rmodal-wake-btn span {
+  .rmodal-wake-btn span,
+  .rmodal-save-btn span {
     display: none;
+  }
+  .rmodal-wake-btn,
+  .rmodal-save-btn,
+  .rmodal-icon-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .rmodal-mode-switch {
+    order: 3;
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rmodal-mode-btn {
+    text-align: center;
+    padding: 0.44rem 0.5rem;
   }
   .rmodal-specs-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7810,6 +7899,19 @@ a {
   .footer-bottom {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* Ultra-compact phones (<= 380px) */
+@media (max-width: 380px) {
+  .showcase-filmstrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hero-catalogs-grid {
+    grid-template-columns: 1fr;
+  }
+  .rmodal-icon-btn[aria-label="Imprimir receita"] {
+    display: none;
   }
 }
 
