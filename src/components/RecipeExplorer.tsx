@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CATEGORY_OPTIONS, Recipe, RecipeCategory } from '../data/benelgaData';
+import { toThumb } from '../utils/media';
 import {
   getRecipeCompletionInfo,
   loadAllProgress,
@@ -43,13 +44,13 @@ const CATEGORY_LABELS: Record<Recipe['category'], string> = {
 };
 
 const CATEGORY_THUMBS: Record<RecipeCategory, string> = {
-  todas: 'images/benelga/claudia-hero-editorial.jpg',
-  escritas: 'images/benelga/rabanadas-editorial.jpg',
-  angola: 'images/benelga/dourada-banana-editorial.jpg',
-  peixe: 'images/benelga/polvo-editorial.jpg',
-  carnes: 'images/benelga/asas-frango-editorial.jpg',
-  petiscos: 'images/benelga/tabua-petiscos-editorial.jpg',
-  doces: 'images/benelga/smoothie-reel-editorial.jpg',
+  todas: 'images/benelga/claudia-hero-editorial.webp',
+  escritas: 'images/benelga/rabanadas-editorial.webp',
+  angola: 'images/benelga/dourada-banana-editorial.webp',
+  peixe: 'images/benelga/polvo-editorial.webp',
+  carnes: 'images/benelga/asas-frango-editorial.webp',
+  petiscos: 'images/benelga/tabua-petiscos-editorial.webp',
+  doces: 'images/benelga/smoothie-reel-editorial.webp',
 };
 
 interface CulinaryCatalog {
@@ -463,8 +464,9 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                 >
                   <img
                     key={spotlightRecipe.id}
-                    src={spotlightRecipe.images[0]}
+                    src={toThumb(spotlightRecipe.images[0])}
                     alt={spotlightRecipe.shortTitle}
+                    loading="lazy"
                     decoding="async"
                   />
                   <span className="explorer-spot-num">Nº {spotlightRecipe.number}</span>
@@ -519,7 +521,7 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                 >
                   <span className="explorer-avatar-stack" aria-hidden="true">
                     {recipes.slice(0, 3).map((r) => (
-                      <img key={r.id} src={r.images[0]} alt="" decoding="async" />
+                      <img key={r.id} src={toThumb(r.images[0])} alt="" loading="lazy" decoding="async" />
                     ))}
                   </span>
                   <span className="explorer-shelf-copy">
@@ -540,8 +542,11 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                 >
                   <span className="explorer-avatar-stack is-single" aria-hidden="true">
                     <img
-                      src={recipes.find((r) => r.format === 'escrita')?.images[0] ?? recipes[0].images[0]}
+                      src={toThumb(
+                        recipes.find((r) => r.format === 'escrita')?.images[0] ?? recipes[0].images[0]
+                      )}
                       alt=""
+                      loading="lazy"
                       decoding="async"
                     />
                   </span>
@@ -568,7 +573,7 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                       </span>
                     ) : (
                       savedRecipes.slice(0, 3).map((r) => (
-                        <img key={r.id} src={r.images[0]} alt="" decoding="async" />
+                        <img key={r.id} src={toThumb(r.images[0])} alt="" loading="lazy" decoding="async" />
                       ))
                     )}
                   </span>
@@ -684,9 +689,10 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                   }}
                 >
                   <img
-                    src={CATEGORY_THUMBS[cat.id]}
+                    src={toThumb(CATEGORY_THUMBS[cat.id])}
                     alt=""
                     className="filter-pill-avatar"
+                    loading="lazy"
                     decoding="async"
                   />
                   <span>{cat.id === 'todas' ? 'Todas' : cat.label}</span>
@@ -730,7 +736,7 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                   <div className="catalog-shelf-header">
                     <div className="catalog-shelf-lead">
                       <img
-                        src={items[0].images[0]}
+                        src={toThumb(items[0].images[0])}
                         alt={catalog.title}
                         className="catalog-shelf-thumb"
                         loading="lazy"

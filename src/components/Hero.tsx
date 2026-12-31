@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDownRight, ArrowRight, Sparkles, UtensilsCrossed } from 'lucide-react';
 import { PAGE_INFO, RecipeCategory } from '../data/benelgaData';
+import { toThumb } from '../utils/media';
 
 interface HeroProps {
   onNavigate: (sectionId: string) => void;
@@ -23,7 +24,7 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
     code: 'CAT 01',
     title: 'Receitas Escritas',
     count: '03 pratos',
-    image: 'images/benelga/rabanadas-editorial.jpg',
+    image: 'images/benelga/rabanadas-editorial.webp',
     accent: 'var(--rose)',
     action: { type: 'catalog', category: 'escritas' },
   },
@@ -31,7 +32,7 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
     code: 'CAT 02',
     title: 'Raízes de Angola',
     count: '04 pratos',
-    image: 'images/benelga/peixe-funge-reel-editorial.jpg',
+    image: 'images/benelga/peixe-funge-reel-editorial.webp',
     accent: 'var(--saffron)',
     action: { type: 'catalog', category: 'angola' },
   },
@@ -39,7 +40,7 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
     code: 'CAT 03',
     title: 'Peixe & Marisco',
     count: '06 pratos',
-    image: 'images/benelga/polvo-editorial.jpg',
+    image: 'images/benelga/polvo-editorial.webp',
     accent: 'var(--ceramic-teal)',
     action: { type: 'catalog', category: 'peixe' },
   },
@@ -47,7 +48,7 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
     code: 'CAT 04',
     title: 'Carnes & Tacho',
     count: '04 pratos',
-    image: 'images/benelga/francesinha-editorial.jpg',
+    image: 'images/benelga/francesinha-editorial.webp',
     accent: 'var(--terracotta)',
     action: { type: 'catalog', category: 'carnes' },
   },
@@ -55,7 +56,7 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
     code: 'CAT 05',
     title: 'Petiscos & Molhos',
     count: '06 pratos',
-    image: 'images/benelga/tabua-petiscos-editorial.jpg',
+    image: 'images/benelga/tabua-petiscos-editorial.webp',
     accent: 'var(--louro-green)',
     action: { type: 'catalog', category: 'petiscos' },
   },
@@ -63,7 +64,7 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
     code: 'CAT 06',
     title: 'Vídeos & Álbum',
     count: '27 itens',
-    image: 'images/benelga/camembert-reel-editorial.jpg',
+    image: 'images/benelga/camembert-reel-editorial.webp',
     accent: 'var(--rose-deep)',
     action: { type: 'section', sectionId: 'videos' },
   },
@@ -255,9 +256,10 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
           <div className="hero-bento-stage" aria-label="Destaques visuais da cozinha">
             <figure className="hero-bento-card hero-bento-portrait">
               <img
-                src="images/benelga/claudia-hero-editorial.jpg"
+                src="images/benelga/claudia-hero-editorial.webp"
                 alt="Cláudia Marinela sorrindo na sua cozinha luminosa com o frasco de tempero caseiro"
                 decoding="async"
+                {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
               />
               <div className="hero-bento-shade" aria-hidden="true" />
               <span className="hero-bento-pill">
@@ -280,7 +282,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
               onClick={() => onOpenCatalog('angola')}
             >
               <img
-                src="images/benelga/dourada-banana-editorial.jpg"
+                src="images/benelga/dourada-banana-editorial.webp"
                 alt="Banana frita com dourada frita e puré de abacate"
                 decoding="async"
               />
@@ -311,7 +313,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
               onClick={() => onOpenCatalog('escritas')}
             >
               <img
-                src="images/benelga/rabanadas-editorial.jpg"
+                src="images/benelga/rabanadas-editorial.webp"
                 alt="Rabanadas recheadas com leite condensado cozido"
                 decoding="async"
               />
@@ -364,7 +366,13 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
                 onClick={() => handleCatalogClick(item)}
               >
                 <div className="hero-catalog-thumb">
-                  <img src={item.image} alt={item.title} decoding="async" />
+                  <img
+                    src={toThumb(item.image)}
+                    alt={item.title}
+                    width={44}
+                    height={44}
+                    decoding="async"
+                  />
                 </div>
                 <div className="hero-catalog-info">
                   <div className="hero-catalog-top">

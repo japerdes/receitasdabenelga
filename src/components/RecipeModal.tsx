@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { Recipe } from '../data/benelgaData';
+import { toThumb } from '../utils/media';
 import {
   buildShoppingListText,
   extractStepSmartTimer,
@@ -620,7 +621,12 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                       onClick={() => setActivePhoto(i)}
                       aria-label={`Ver foto ${i + 1}`}
                     >
-                      <img src={img} alt={`${recipe.shortTitle} foto ${i + 1}`} />
+                      <img
+                        src={toThumb(img)}
+                        alt={`${recipe.shortTitle} foto ${i + 1}`}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </button>
                   ))}
                 </div>
@@ -1172,7 +1178,12 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                     className="rmodal-related-card"
                     onClick={() => onSelectRecipe(rel)}
                   >
-                    <img src={rel.images[0]} alt={rel.shortTitle} decoding="async" />
+                    <img
+                      src={toThumb(rel.images[0])}
+                      alt={rel.shortTitle}
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <div className="rmodal-related-info">
                       <span className="rmodal-related-code">
                         Nº {rel.number} • {rel.prepTime}

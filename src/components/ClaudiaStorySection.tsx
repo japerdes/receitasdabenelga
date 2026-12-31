@@ -11,8 +11,9 @@ import {
   Users,
 } from 'lucide-react';
 import { PAGE_INFO, STORY_NOTES, TIMELINE } from '../data/benelgaData';
+import { toThumb } from '../utils/media';
 
-const AUTHOR_PORTRAIT_EDITORIAL = 'images/benelga/claudia-hero-editorial.jpg';
+const AUTHOR_PORTRAIT_EDITORIAL = 'images/benelga/claudia-hero-editorial.webp';
 
 export const ClaudiaStorySection: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -88,8 +89,9 @@ export const ClaudiaStorySection: React.FC = () => {
           <aside className="author-profile-card" aria-label="Perfil da autora Cláudia Marinela">
             <div className="author-profile-head">
               <img
-                src={AUTHOR_PORTRAIT_EDITORIAL}
+                src={toThumb(AUTHOR_PORTRAIT_EDITORIAL)}
                 alt={PAGE_INFO.creator}
+                loading="lazy"
                 decoding="async"
                 className="author-profile-avatar"
               />
@@ -135,6 +137,7 @@ export const ClaudiaStorySection: React.FC = () => {
                   key={note.id}
                   src={note.portrait}
                   alt={note.portraitAlt}
+                  loading="lazy"
                   decoding="async"
                   className={`memoir-portrait-img ${idx === activeNoteIdx ? 'active' : ''}`}
                 />
@@ -159,7 +162,12 @@ export const ClaudiaStorySection: React.FC = () => {
                     aria-label={`Ver capítulo ${String(idx + 1).padStart(2, '0')}: ${note.tag}`}
                     title={`${note.tag} (${note.date})`}
                   >
-                    <img src={note.portrait} alt={note.tag} decoding="async" />
+                    <img
+                      src={toThumb(note.portrait)}
+                      alt={note.tag}
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <span className="memoir-thumb-num">{String(idx + 1).padStart(2, '0')}</span>
                   </button>
                 );

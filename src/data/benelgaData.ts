@@ -119,8 +119,8 @@ export const PAGE_INFO = {
   totalPhotosDisplay: '+1.076',
   aboutSnippet:
     'Olá, essa é a minha página de culinária! O meu nome é Cláudia Marinela e aqui partilhamos muitas receitas deliciosas. Sou angolana, residente em Portugal — unindo o calor dos sabores de casa ao encanto da mesa portuguesa.',
-  avatar: 'images/benelga/claudia-avatar.jpg',
-  coverBanner: 'images/benelga/cover-banner.jpg',
+  avatar: 'images/benelga/claudia-avatar.webp',
+  coverBanner: 'images/benelga/cover-banner.webp',
 };
 
 export const CATEGORY_OPTIONS: Array<{ id: RecipeCategory; label: string }> = [
@@ -149,9 +149,9 @@ export const RECIPES: Recipe[] = [
     servingsLabel: 'rabanadas',
     difficulty: 'Fácil',
     images: [
-      'images/benelga/rabanadas-editorial.jpg',
-      'images/benelga/rabanadas-2.jpg',
-      'images/benelga/rabanadas-3.jpg',
+      'images/benelga/rabanadas-editorial.webp',
+      'images/benelga/rabanadas-2.webp',
+      'images/benelga/rabanadas-3.webp',
     ],
     alt: 'Rabanadas douradas envolvidas em açúcar e canela, recheadas com leite condensado cozido cremoso',
     intro:
@@ -212,9 +212,9 @@ export const RECIPES: Recipe[] = [
     servingsLabel: 'doses',
     difficulty: 'Fácil',
     images: [
-      'images/benelga/dourada-banana-editorial.jpg',
-      'images/benelga/dourada-banana-2.jpg',
-      'images/benelga/dourada-banana-3.jpg',
+      'images/benelga/dourada-banana-editorial.webp',
+      'images/benelga/dourada-banana-2.webp',
+      'images/benelga/dourada-banana-3.webp',
     ],
     alt: 'Prato de cerâmica azul-turquesa com dourada frita crocante, banana frita dourada e tigela terracota de puré de abacate',
     intro:
@@ -303,9 +303,9 @@ export const RECIPES: Recipe[] = [
     servingsLabel: 'doses',
     difficulty: 'Fácil',
     images: [
-      'images/benelga/asas-frango-editorial.jpg',
-      'images/benelga/asas-frango-2.jpg',
-      'images/benelga/asas-frango-3.jpg',
+      'images/benelga/asas-frango-editorial.webp',
+      'images/benelga/asas-frango-2.webp',
+      'images/benelga/asas-frango-3.webp',
     ],
     alt: 'Asas de frango panadas super crocantes em taça com molho cremoso de picles ao centro',
     intro:
@@ -384,7 +384,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 2,
     servingsLabel: 'doses',
     difficulty: 'Médio',
-    images: ['images/benelga/francesinha-editorial.jpg', 'images/benelga/gallery-feb23.jpg'],
+    images: ['images/benelga/francesinha-editorial.webp', 'images/benelga/gallery-feb23.webp'],
     alt: 'Francesinha caseira com queijo derretido, ovo estrelado no topo e molho alaranjado abundante',
     intro:
       'Diretamente do álbum da página de Receitas da Benelga em Ourém: a famosa sandes portuguesa feita em casa com camadas generosas, queijo derretido à perfeição e um molho caseiro aromático.',
@@ -436,7 +436,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 4,
     servingsLabel: 'doses',
     difficulty: 'Médio',
-    images: ['images/benelga/polvo-editorial.jpg', 'images/benelga/polvo-batata.jpg'],
+    images: ['images/benelga/polvo-editorial.webp', 'images/benelga/polvo-batata.webp'],
     alt: 'Prato branco com tentáculos de polvo assado, batatas douradas, cebolinhas e pimentão-doce',
     intro:
       'O polvo é uma das estrelas da cozinha da Cláudia — entre o Polvo à Galega, a Salada de Polvo com 3 Pimentos e os Panados de Polvo, esta travessa polvilhada com pimentão-doce conquista qualquer almoço de domingo.',
@@ -485,7 +485,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 3,
     servingsLabel: 'doses',
     difficulty: 'Médio',
-    images: ['images/benelga/peixe-funge-reel-editorial.jpg'],
+    images: ['images/benelga/peixe-funge-reel-editorial.webp'],
     alt: 'Peixe grelhado inteiro com funge amarelo, salada de tomate e cebola, couve verde e tigela de molho dourado cremoso',
     intro:
       'Uma das publicações fotográficas com mais carinho da página (29 reações!). O peixe bem grelhado acompanha funge dourado, salada fresca de tomate com cebola, legumes verdes e um molho rico e colorido que lembra as raízes angolanas da Cláudia.',
@@ -534,7 +534,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 4,
     servingsLabel: 'tostas',
     difficulty: 'Fácil',
-    images: ['images/benelga/camembert-reel-editorial.jpg'],
+    images: ['images/benelga/camembert-reel-editorial.webp'],
     alt: 'Tostas douradas sobre ardósia escura cobertas com queijo cremoso derretido e compota colorida de pimentos',
     intro:
       'O Reel mais recente publicado na página Receitas da Benelga! Uma entrada elegante, rápida e cheia de brilho para começar jantares especiais ou tábuas de partilha com quem mais gosta.',
@@ -582,7 +582,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 1,
     servingsLabel: 'frasco grande',
     difficulty: 'Fácil',
-    images: ['images/benelga/tempero-colher-editorial.jpg', 'images/benelga/claudia-hero-editorial.jpg'],
+    images: ['images/benelga/tempero-colher-editorial.webp', 'images/benelga/claudia-hero-editorial.webp'],
     alt: 'Colher de tempero caseiro cremoso verde-dourado erguida sobre frasco de vidro junto ao tacho de cobre',
     intro:
       'Para celebrar o regresso à cozinha em novembro de 2025, a Cláudia partilhou o segredo do seu frasco de tempero caseiro — fresco, triturado na hora e pronto a dar sabor profundo a qualquer panela.',
@@ -632,7 +632,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 4,
     servingsLabel: 'doses',
     difficulty: 'Fácil',
-    images: ['images/benelga/picapau-reel-editorial.jpg'],
+    images: ['images/benelga/picapau-reel-editorial.webp'],
     alt: 'Carne de vitela macia com batata dourada, pão torrado e molho aromático de salsa',
     intro:
       'Um clássico de tasca portuguesa preparado com alma e carinho pela Cláudia. Ideal para petiscar ao fim de semana ou servir sobre pão rústico bem torrado que absorve cada gota do molho.',
@@ -681,7 +681,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 4,
     servingsLabel: 'doses',
     difficulty: 'Fácil',
-    images: ['images/benelga/porco-feijao-editorial.jpg', 'images/benelga/gallery-dec06.jpg'],
+    images: ['images/benelga/porco-feijao-editorial.webp', 'images/benelga/gallery-dec06.webp'],
     alt: 'Travessa dourada com carne de porco macia estufada com feijão branco cremoso ao lado de arroz branco com salsa',
     intro:
       'Daquelas panelas que reúnem toda a família à mesa sem pressas: cubos tenros de carne de porco cozinhados lentamente num caldo suave de feijão branco com ervas frescas e arroz soltinho.',
@@ -729,7 +729,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 4,
     servingsLabel: 'doses',
     difficulty: 'Fácil',
-    images: ['images/benelga/cavala-escabeche-editorial.jpg', 'images/benelga/gallery-mar29.jpg'],
+    images: ['images/benelga/cavala-escabeche-editorial.webp', 'images/benelga/gallery-mar29.webp'],
     alt: 'Travessa branca com filetes de cavala em azeite dourado com alho laminado, salsa fresca e pequenas malaguetas vermelhas',
     intro:
       'Simples, brilhante e cheio de frescura atlântica: filetes de cavala cuidadosamente preparados e banhados em azeite perfumado com muito alho, salsa picada e malagueta vermelha.',
@@ -776,7 +776,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 6,
     servingsLabel: 'pessoas',
     difficulty: 'Fácil',
-    images: ['images/benelga/tabua-petiscos-editorial.jpg', 'images/benelga/gallery-nov24.jpg'],
+    images: ['images/benelga/tabua-petiscos-editorial.webp', 'images/benelga/gallery-nov24.webp'],
     alt: 'Tábua farta de madeira com uvas verdes e roxas em casca de coco, queijos em cubos, azeitonas pretas e verdes, tomate-cereja e fiambre em rosa',
     intro:
       'Uma das criações em vídeo mais vistas da página (835 visualizações!): uma tábua colorida e criativa com fruta fresca servida dentro da própria casca do coco, contrastes de salgado e doce e molhos caseiros.',
@@ -823,7 +823,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 2,
     servingsLabel: 'copos',
     difficulty: 'Fácil',
-    images: ['images/benelga/smoothie-reel-editorial.jpg'],
+    images: ['images/benelga/smoothie-reel-editorial.webp'],
     alt: 'Vista de topo de um smoothie rosado cremoso de frutas vermelhas com manga decorado com folhas de hortelã fresca',
     intro:
       'Refrescante e vibrante com a cor assinatura da página — a combinação de frutas vermelhas com manga madura e um toque de hortelã fresca transforma qualquer lanche num momento especial.',
@@ -869,7 +869,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 1,
     servingsLabel: 'taça média',
     difficulty: 'Fácil',
-    images: ['images/benelga/molho-pimentao-editorial.jpg', 'images/benelga/gallery-jan13.jpg'],
+    images: ['images/benelga/molho-pimentao-editorial.webp', 'images/benelga/gallery-jan13.webp'],
     alt: 'Taça branca sobre renda rendilhada com molho cremoso bege salpicado de pimentão-doce e uma malagueta ao centro',
     intro:
       'Os molhos caseiros são uma marca registada da Cláudia Marinela. Esta versão cremosa e delicada, polvilhada com pimentão-doce e malagueta vermelha, eleva instantaneamente qualquer tábua de petiscos.',
@@ -916,7 +916,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 4,
     servingsLabel: 'doses',
     difficulty: 'Fácil',
-    images: ['images/benelga/berbigao-tomate-editorial.jpg', 'images/benelga/gallery-apr17.jpg'],
+    images: ['images/benelga/berbigao-tomate-editorial.webp', 'images/benelga/gallery-apr17.webp'],
     alt: 'Prato fundo branco com berbigão/amêijoa envolto em molho rico e avermelhado de tomate e salsa fresca',
     intro:
       'Publicado no álbum da primavera de 2025, este prato vibrante de molho de tomate caseiro e marisco é perfeito para molhar pão fresco e desfrutar em boa companhia.',
@@ -963,7 +963,7 @@ export const RECIPES: Recipe[] = [
     servingsBase: 2,
     servingsLabel: 'doses',
     difficulty: 'Fácil',
-    images: ['images/benelga/salmao-espetadas-editorial.jpg', 'images/benelga/gallery-may03.jpg'],
+    images: ['images/benelga/salmao-espetadas-editorial.webp', 'images/benelga/gallery-may03.webp'],
     alt: 'Espetadas de salmão grelhadas com salsa e azeite servidas ao lado de puré rústico escuro em prato branco',
     intro:
       'Uma apresentação elegante e luminosa da cozinha da Cláudia — espetadas de salmão no ponto certo, regadas com azeite aromático e ervas frescas, servidas com um puré de sabor profundo.',
@@ -1036,7 +1036,7 @@ export const STORY_NOTES: StoryNote[] = [
     title: 'Raízes em Angola, lar em Ourém',
     verbatim:
       '“Olá, essa é a minha página de culinária, meu nome é Cláudia Marinela e aqui partilharemos muitas receitas deliciosas. Sou angolana, residente em Portugal — da simplicidade ao sabor sofisticado, inspire-se e faça pratos incríveis!”',
-    portrait: 'images/benelga/claudia-hero-editorial.jpg',
+    portrait: 'images/benelga/claudia-hero-editorial.webp',
     portraitAlt: 'Cláudia Marinela sorrindo na sua cozinha luminosa com o frasco de tempero caseiro',
     permalink: 'https://www.facebook.com/receitasdabenelga/about',
     stats: '58 mil seguidores • Ourém, Portugal',
@@ -1048,7 +1048,7 @@ export const STORY_NOTES: StoryNote[] = [
     title: 'Um regresso cheio de força e carinho',
     verbatim:
       '“Não tem sido fácil tudo aquilo por que tenho passado nestes últimos meses. Estive afastada durante um ano, muito tempo, devido a questões de saúde, preocupações familiares… Foi, e continua a ser, uma batalha muito longa. Mas, graças a Deus, tudo correu bem. Conheci médicos extraordinários que me ajudaram imenso nesta nova fase… Vou publicar uma receita por semana, está bem? Um beijinho muito grande para todos vocês e recebam o meu abraço, como sempre fiz.”',
-    portrait: 'images/benelga/claudia-regresso-editorial.jpg',
+    portrait: 'images/benelga/claudia-regresso-editorial.webp',
     portraitAlt: 'Retrato luminoso de Cláudia Marinela vestindo cor-de-rosa vibrante e botas pretas num momento de gratidão e celebração',
     permalink:
       'https://www.facebook.com/photo.php?fbid=1527116145456707&set=pb.100044750090954.-2207520000&type=3',
@@ -1061,7 +1061,7 @@ export const STORY_NOTES: StoryNote[] = [
     title: '“Voltando aos poucos, com aquela pitada de amor”',
     verbatim:
       '“Depois de um tempinho longe, estou de volta! E para começar com o pé direito, hoje trago para vocês a receitinha deste tempero maravilhoso que vai transformar seus pratos e encantar todos os paladares! Voltando aos poucos, mas com muito carinho, quero compartilhar sabores, dicas e aquela pitada de amor que só a cozinha consegue proporcionar.”',
-    portrait: 'images/benelga/tempero-colher-editorial.jpg',
+    portrait: 'images/benelga/tempero-colher-editorial.webp',
     portraitAlt: 'Colher de tempero caseiro cremoso verde-dourado sobre frasco de vidro junto ao tacho de cobre em bancada luminosa',
     permalink:
       'https://www.facebook.com/photo.php?fbid=1359268395574817&set=pb.100044750090954.-2207520000&type=3',
@@ -1074,7 +1074,7 @@ export const STORY_NOTES: StoryNote[] = [
     title: '“Boa tarde meus amores!”',
     verbatim:
       '“A nossa próxima receitinha, vai sair hoje antes do natal. Boa tarde meus amores!” — E dois dias depois chegaram as inesquecíveis Rabanadas Recheadas com Leite Condensado Cozido.',
-    portrait: 'images/benelga/claudia-natal-editorial.jpg',
+    portrait: 'images/benelga/claudia-natal-editorial.webp',
     portraitAlt: 'Cláudia Marinela sorrindo em camisola rosa pastel atrás de uma travessa de espetadinhas douradas numa cozinha festiva luminosa',
     permalink:
       'https://www.facebook.com/receitasdabenelga/posts/pfbid0HzRi9APjeNMncXUoNyihNgKUfGxLUean8h6KTbx7XFUaXN7DV7WQ9qYmBLaic1kRl',
@@ -1090,7 +1090,7 @@ export const REELS_SHOWCASE: ReelItem[] = [
     duration: '1:55',
     audio: 'The K Club · Can I Ask?',
     caption: 'O Reel mais visto! Fusão deliciosa entre Angola e Portugal.',
-    image: 'images/benelga/dourada-banana-editorial.jpg',
+    image: 'images/benelga/dourada-banana-editorial.webp',
     url: 'https://www.facebook.com/reel/1015700164175806/',
     tag: 'Top #1',
   },
@@ -1101,7 +1101,7 @@ export const REELS_SHOWCASE: ReelItem[] = [
     duration: 'Novo',
     audio: 'Catch Vibes · Kiri T',
     caption: 'Cremoso por dentro, douradinho por fora e com aquele toque doce irresistível.',
-    image: 'images/benelga/camembert-reel-editorial.jpg',
+    image: 'images/benelga/camembert-reel-editorial.webp',
     url: 'https://www.facebook.com/reel/1516334603965280/',
     tag: 'Recente',
   },
@@ -1112,7 +1112,7 @@ export const REELS_SHOWCASE: ReelItem[] = [
     duration: 'Reel',
     audio: 'Make Me Feel So Good · Giulio Cercato',
     caption: 'Asas douradas e estaladiças com molho de maionese, ketchup, mostarda e picles.',
-    image: 'images/benelga/asas-frango-editorial.jpg',
+    image: 'images/benelga/asas-frango-editorial.webp',
     url: 'https://www.facebook.com/reel/4557911727796263/',
     tag: 'Favorito',
   },
@@ -1123,7 +1123,7 @@ export const REELS_SHOWCASE: ReelItem[] = [
     duration: '3:41',
     audio: 'Vídeo Completo no Facebook',
     caption: 'Queijos, frutas em casca de coco e petiscos que todos adoram lá em casa.',
-    image: 'images/benelga/tabua-petiscos-editorial.jpg',
+    image: 'images/benelga/tabua-petiscos-editorial.webp',
     url: 'https://www.facebook.com/reel/1273477927506602/',
     tag: 'Vídeo',
   },
@@ -1134,7 +1134,7 @@ export const REELS_SHOWCASE: ReelItem[] = [
     duration: 'Reel',
     audio: 'Ana Castela · As Menina da Pecuária',
     caption: 'Os clássicos de polvo e marisco que brilham no canal da Benelga.',
-    image: 'images/benelga/polvo-editorial.jpg',
+    image: 'images/benelga/polvo-editorial.webp',
     url: 'https://www.facebook.com/reel/1813139475947171/',
     tag: 'Marisco',
   },
@@ -1145,7 +1145,7 @@ export const REELS_SHOWCASE: ReelItem[] = [
     duration: 'Reel',
     audio: 'TitoM · Tshwala Bam',
     caption: 'Suculentos pedaços de vitela com molho rico e pãozinho artesanal.',
-    image: 'images/benelga/picapau-reel-editorial.jpg',
+    image: 'images/benelga/picapau-reel-editorial.webp',
     url: 'https://www.facebook.com/reel/1467292040961576/',
     tag: 'Clássico',
   },
@@ -1156,7 +1156,7 @@ export const REELS_SHOWCASE: ReelItem[] = [
     duration: 'Reel',
     audio: 'Giulio Cercato · Take Me Home',
     caption: 'Cor vibrante, frescura natural e doçura no ponto certo.',
-    image: 'images/benelga/smoothie-reel-editorial.jpg',
+    image: 'images/benelga/smoothie-reel-editorial.webp',
     url: 'https://www.facebook.com/reel/1324952629344148/',
     tag: 'Bebida',
   },
@@ -1167,7 +1167,7 @@ export const REELS_SHOWCASE: ReelItem[] = [
     duration: 'Reel',
     audio: 'Sugartapes · Dusk',
     caption: 'Sabor genuinamente caseiro com alma angolana e apresentação cheia de cor.',
-    image: 'images/benelga/peixe-funge-reel-editorial.jpg',
+    image: 'images/benelga/peixe-funge-reel-editorial.webp',
     url: 'https://www.facebook.com/reel/681777434682566/',
     tag: 'Angola',
   },
@@ -1194,7 +1194,7 @@ export const LONG_VIDEOS: LongVideoItem[] = [
     reactions: '23 reações',
     description:
       'O vídeo mais adorado pela comunidade: polvo macio, azeite aromático, cebola assada e pimentão-doce no ponto.',
-    image: 'images/benelga/polvo-editorial.jpg',
+    image: 'images/benelga/polvo-editorial.webp',
     url: 'https://www.facebook.com/receitasdabenelga/videos',
     platform: 'Vídeo Completo',
   },
@@ -1206,7 +1206,7 @@ export const LONG_VIDEOS: LongVideoItem[] = [
     reactions: '12 reações',
     description:
       'Montagem passo a passo da tábua favorita lá de casa com queijos, uvas em casca de coco, azeitonas e molho rosado.',
-    image: 'images/benelga/tabua-petiscos-editorial.jpg',
+    image: 'images/benelga/tabua-petiscos-editorial.webp',
     url: 'https://www.facebook.com/reel/1273477927506602/',
     platform: 'Vídeo Completo',
   },
@@ -1218,7 +1218,7 @@ export const LONG_VIDEOS: LongVideoItem[] = [
     reactions: '17 reações',
     description:
       'Comida quente de tacho que conforta a alma e junta a família inteira à mesa ao fim de semana.',
-    image: 'images/benelga/porco-feijao-editorial.jpg',
+    image: 'images/benelga/porco-feijao-editorial.webp',
     url: 'https://www.facebook.com/receitasdabenelga/videos',
     platform: 'Vídeo Completo',
   },
@@ -1231,7 +1231,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Rabanadas Recheadas com Leite Condensado Cozido',
     date: '23 de dezembro',
     category: 'Doces',
-    image: 'images/benelga/rabanadas-editorial.jpg',
+    image: 'images/benelga/rabanadas-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/receitasdabenelga/posts/pfbid02HUPkQCwYugbY6q6JSPuzn1cPH7usFWwzFxjsDie3ytgL16iTuueYHQKd9Awdsozml',
@@ -1242,7 +1242,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Dourada Frita com Banana e Puré de Abacate',
     date: '17 de setembro',
     category: 'Angola',
-    image: 'images/benelga/dourada-banana-editorial.jpg',
+    image: 'images/benelga/dourada-banana-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/receitasdabenelga/posts/pfbid0Dh6jmEhALX5mA87YWsRH7BrsSTiU9A8dGM4YzHw2ozqnesnSTdore6pAQ7q2TFP7l',
@@ -1254,7 +1254,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Tábua de Petiscos com Coco Fresco',
     date: '24 de novembro de 2024',
     category: 'Petiscos',
-    image: 'images/benelga/tabua-petiscos-editorial.jpg',
+    image: 'images/benelga/tabua-petiscos-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1092874275547565&set=pb.100044750090954.-2207520000&type=3',
@@ -1265,7 +1265,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Francesinha Caseira com Ovo Estrelado',
     date: '1 de agosto',
     category: 'Carnes',
-    image: 'images/benelga/francesinha-editorial.jpg',
+    image: 'images/benelga/francesinha-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1567961314705523&set=pb.100044750090954.-2207520000&type=3',
@@ -1276,7 +1276,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Gambas com Limão e Hortelã Fresca',
     date: '26 de junho',
     category: 'Peixe & Polvo',
-    image: 'images/benelga/gambas-editorial.jpg',
+    image: 'images/benelga/gambas-editorial.webp',
     aspect: 'landscape',
     fbUrl: 'https://www.facebook.com/reel/990930220399844/',
     note: 'Servidas na taça de cerâmica azul-turquesa com gomos de limão e hortelã.',
@@ -1287,7 +1287,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Polvo à Galega com Cebolinhas',
     date: '5 de agosto de 2025',
     category: 'Peixe & Polvo',
-    image: 'images/benelga/polvo-editorial.jpg',
+    image: 'images/benelga/polvo-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1276374827197508&set=pb.100044750090954.-2207520000&type=3',
@@ -1298,7 +1298,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Asas Crocantes com Molho de Picles',
     date: '18 de novembro',
     category: 'Carnes',
-    image: 'images/benelga/asas-frango-editorial.jpg',
+    image: 'images/benelga/asas-frango-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/receitasdabenelga/posts/pfbid0NsiZheY1zgWW7qhqYMRKnB2w3HMyExWuLvDjmqoVJZ2uPmErt47smvkdwiwZevHEl',
@@ -1310,7 +1310,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Tostas de Camembert & Compota',
     date: '23 de junho',
     category: 'Petiscos',
-    image: 'images/benelga/camembert-reel-editorial.jpg',
+    image: 'images/benelga/camembert-reel-editorial.webp',
     aspect: 'portrait',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1535580691276919&set=pb.100044750090954.-2207520000&type=3',
@@ -1321,7 +1321,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Peixe Grelhado com Funge',
     date: '20 de novembro de 2024',
     category: 'Angola',
-    image: 'images/benelga/peixe-funge-reel-editorial.jpg',
+    image: 'images/benelga/peixe-funge-reel-editorial.webp',
     aspect: 'portrait',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1090181622483497&set=pb.100044750090954.-2207520000&type=3',
@@ -1332,7 +1332,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Pica-Pau de Vitela & Pão Torrado',
     date: 'Reel de Destaque',
     category: 'Carnes',
-    image: 'images/benelga/picapau-reel-editorial.jpg',
+    image: 'images/benelga/picapau-reel-editorial.webp',
     aspect: 'portrait',
     fbUrl: 'https://www.facebook.com/reel/1467292040961576/',
     note: 'Vitela macia em molho rico para aproveitar com pãozinho artesanal.',
@@ -1342,7 +1342,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Smoothie de Frutas & Manga',
     date: 'Reel de Destaque',
     category: 'Doces',
-    image: 'images/benelga/smoothie-reel-editorial.jpg',
+    image: 'images/benelga/smoothie-reel-editorial.webp',
     aspect: 'portrait',
     fbUrl: 'https://www.facebook.com/reel/1324952629344148/',
     note: 'Cor vibrante, frescura natural e doçura no ponto certo.',
@@ -1353,7 +1353,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Salada de Pato com Balsâmico',
     date: '17 de junho',
     category: 'Entradas',
-    image: 'images/benelga/salada-pato-editorial.jpg',
+    image: 'images/benelga/salada-pato-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1530545771780411&set=pb.100044750090954.-2207520000&type=3',
@@ -1364,7 +1364,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Entrecosto Dourado com Molho Rústico',
     date: '22 de novembro de 2024',
     category: 'Carnes',
-    image: 'images/benelga/entrecosto-editorial.jpg',
+    image: 'images/benelga/entrecosto-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1091735205661472&set=pb.100044750090954.-2207520000&type=3',
@@ -1375,7 +1375,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Espetadas de Salmão com Puré Rústico',
     date: '3 de maio de 2025',
     category: 'Peixe & Polvo',
-    image: 'images/benelga/salmao-espetadas-editorial.jpg',
+    image: 'images/benelga/salmao-espetadas-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1206529014182090&set=pb.100044750090954.-2207520000&type=3',
@@ -1387,7 +1387,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Filetes de Cavala em Escabeche de Alho',
     date: '15 de agosto',
     category: 'Peixe & Polvo',
-    image: 'images/benelga/cavala-escabeche-editorial.jpg',
+    image: 'images/benelga/cavala-escabeche-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1579879136847074&set=pb.100044750090954.-2207520000&type=3',
@@ -1398,7 +1398,7 @@ export const PHOTO_ARCHIVE: GalleryPhoto[] = [
     title: 'Berbigão em Molho de Tomate Caseiro',
     date: '17 de abril de 2025',
     category: 'Peixe & Polvo',
-    image: 'images/benelga/berbigao-tomate-editorial.jpg',
+    image: 'images/benelga/berbigao-tomate-editorial.webp',
     aspect: 'landscape',
     fbUrl:
       'https://www.facebook.com/photo.php?fbid=1194588272042831&set=pb.100044750090954.-2207520000&type=3',

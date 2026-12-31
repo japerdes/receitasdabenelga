@@ -15,6 +15,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { LONG_VIDEOS, PAGE_INFO, REELS_SHOWCASE } from '../data/benelgaData';
+import { toThumb } from '../utils/media';
 
 const STORY_DURATION_MS = 5500;
 
@@ -23,18 +24,44 @@ export const ReelsVideoSection: React.FC = () => {
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const [isPageVisible, setIsPageVisible] = useState(true);
 
   const activeReel = REELS_SHOWCASE[activeIdx] ?? REELS_SHOWCASE[0];
 
-  // Auto-advance the vertical story player when unpaused & not hovered
+  // Track viewport & tab visibility so timers/animations sleep when offscreen
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        setIsInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: '120px' }
+    );
+    io.observe(el);
+
+    const onVisibility = () => setIsPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  // Auto-advance the vertical story player only when visible, unpaused & not hovered
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || isPaused || isHovered) return;
+    if (prefersReduced || !isInView || !isPageVisible || isPaused || isHovered) return;
     const timer = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % REELS_SHOWCASE.length);
     }, STORY_DURATION_MS);
     return () => window.clearInterval(timer);
-  }, [isPaused, isHovered, activeIdx]);
+  }, [isInView, isPageVisible, isPaused, isHovered, activeIdx]);
 
   // Smooth scroll entrance animation
   useEffect(() => {
@@ -88,9 +115,10 @@ export const ReelsVideoSection: React.FC = () => {
           <aside className="vstudio-channels" aria-label="Canais oficiais de vídeo">
             <div className="vstudio-channels-head">
               <img
-                src={PAGE_INFO.avatar}
+                src={toThumb(PAGE_INFO.avatar)}
                 alt={PAGE_INFO.creator}
                 className="vstudio-channels-avatar"
+                loading="lazy"
                 decoding="async"
               />
               <div>
@@ -128,7 +156,7 @@ export const ReelsVideoSection: React.FC = () => {
         <div className="vstudio-theater vstudio-reveal">
           {/* Left: Vertical Story / Phone Frame */}
           <div
-            className={`vstudio-phone ${isPaused || isHovered ? 'is-paused' : ''}`}
+            className={`vstudio-phone ${isPaused || isHovered || !isInView || !isPageVisible ? 'is-paused' : ''}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >
@@ -158,7 +186,12 @@ export const ReelsVideoSection: React.FC = () => {
               {/* Creator Story Header */}
               <div className="vstudio-story-top">
                 <div className="vstudio-story-author">
-                  <img src={PAGE_INFO.avatar} alt={PAGE_INFO.creator} />
+                  <img
+                    src={toThumb(PAGE_INFO.avatar)}
+                    alt={PAGE_INFO.creator}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <div>
                     <strong>{PAGE_INFO.creator}</strong>
                     <span>{PAGE_INFO.handle}</span>
@@ -180,6 +213,7 @@ export const ReelsVideoSection: React.FC = () => {
                 src={activeReel.image}
                 alt={activeReel.title}
                 className="vstudio-phone-img"
+                loading="lazy"
                 decoding="async"
               />
               <div className="vstudio-phone-shade" aria-hidden="true" />
@@ -279,7 +313,12 @@ export const ReelsVideoSection: React.FC = () => {
                     onClick={() => setActiveIdx(idx)}
                   >
                     <div className="vstudio-track-thumb">
-                      <img src={reel.image} alt={reel.title} loading="lazy" decoding="async" />
+                      <img
+                        src={toThumb(reel.image)}
+                        alt={reel.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
                       {isActive && (
                         <span className="vstudio-eq" aria-hidden="true">
                           <i />

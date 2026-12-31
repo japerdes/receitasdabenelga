@@ -46,15 +46,28 @@ export const RecaptchaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const mountRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<number | null>(null);
   const pendingResolveRef = useRef<((token: string | null) => void) | null>(null);
+  const loadStartedRef = useRef(false);
+  const isReadyRef = useRef(false);
+  const readyWaitersRef = useRef<Array<(ready: boolean) => void>>([]);
   const [isReady, setIsReady] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
+  const markReady = useCallback((ready: boolean) => {
+    isReadyRef.current = ready;
+    setIsReady(ready);
+    if (readyWaitersRef.current.length > 0) {
+      const waiters = readyWaitersRef.current.splice(0);
+      waiters.forEach((fn) => fn(ready));
+    }
+  }, []);
+
+  const ensureLoaded = useCallback(() => {
+    if (loadStartedRef.current) return;
+    loadStartedRef.current = true;
 
     const initInvisibleWidget = () => {
-      if (cancelled || !window.grecaptcha || !mountRef.current) return;
+      if (!window.grecaptcha || !mountRef.current) return;
       if (widgetIdRef.current !== null) {
-        setIsReady(true);
+        markReady(true);
         return;
       }
       try {
@@ -75,18 +88,16 @@ export const RecaptchaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             pendingResolveRef.current = null;
           },
         });
-        setIsReady(true);
+        markReady(true);
       } catch {
         // Ignore duplicate render errors during HMR
       }
     };
 
     const handleLoaded = () => {
-      if (cancelled || !window.grecaptcha) return;
+      if (!window.grecaptcha) return;
       if (config.mode === 'v3') {
-        window.grecaptcha.ready(() => {
-          if (!cancelled) setIsReady(true);
-        });
+        window.grecaptcha.ready(() => markReady(true));
       } else {
         initInvisibleWidget();
       }
@@ -110,19 +121,85 @@ export const RecaptchaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (config.mode === 'v3') handleLoaded();
       };
       script.onerror = () => {
-        if (!cancelled) setIsReady(false);
+        loadStartedRef.current = false;
+        markReady(false);
       };
       document.head.appendChild(script);
+    }
+  }, [config, markReady]);
+
+  // Defer loading until idle, user scrolls near #contacto, or interacts with #contacto
+  useEffect(() => {
+    let cancelled = false;
+    let idleTimer: number | undefined;
+    let io: IntersectionObserver | undefined;
+
+    const trigger = () => {
+      if (!cancelled) ensureLoaded();
+    };
+
+    const scheduleIdle = () => {
+      idleTimer = window.setTimeout(() => {
+        const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+        if (typeof ric === 'function') {
+          ric(trigger, { timeout: 2000 });
+        } else {
+          trigger();
+        }
+      }, 3500);
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleIdle();
+    } else {
+      window.addEventListener('load', scheduleIdle, { once: true });
+    }
+
+    const contactEl = document.getElementById('contacto');
+    if (contactEl) {
+      if (typeof IntersectionObserver !== 'undefined') {
+        io = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              trigger();
+              io?.disconnect();
+            }
+          },
+          { rootMargin: '700px' }
+        );
+        io.observe(contactEl);
+      }
+      contactEl.addEventListener('focusin', trigger, { once: true, passive: true });
+      contactEl.addEventListener('pointerdown', trigger, { once: true, passive: true });
     }
 
     return () => {
       cancelled = true;
+      if (idleTimer !== undefined) window.clearTimeout(idleTimer);
+      window.removeEventListener('load', scheduleIdle);
+      io?.disconnect();
+      if (contactEl) {
+        contactEl.removeEventListener('focusin', trigger);
+        contactEl.removeEventListener('pointerdown', trigger);
+      }
     };
-  }, [config]);
+  }, [ensureLoaded]);
 
   const requestToken = useCallback(
     async (action = 'contact_claudia'): Promise<string | null> => {
-      if (!window.grecaptcha || !isReady) return null;
+      if (!isReadyRef.current) {
+        ensureLoaded();
+        const becameReady = await new Promise<boolean>((resolve) => {
+          const timeoutId = window.setTimeout(() => resolve(false), 6000);
+          readyWaitersRef.current.push((ok) => {
+            window.clearTimeout(timeoutId);
+            resolve(ok);
+          });
+        });
+        if (!becameReady) return null;
+      }
+
+      if (!window.grecaptcha) return null;
 
       if (config.mode === 'v3') {
         try {
@@ -146,7 +223,7 @@ export const RecaptchaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       });
     },
-    [config.mode, config.siteKey, isReady]
+    [config.mode, config.siteKey, ensureLoaded]
   );
 
   const value = useMemo<RecaptchaContextValue>(

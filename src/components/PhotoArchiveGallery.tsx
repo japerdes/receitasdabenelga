@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Camera, ChevronLeft, ChevronRight, ExternalLink, Maximize2, X } from 'lucide-react';
 import { GalleryPhoto, PAGE_INFO } from '../data/benelgaData';
+import { toThumb } from '../utils/media';
 
 interface PhotoArchiveGalleryProps {
   photos: GalleryPhoto[];
@@ -283,7 +284,7 @@ export const PhotoArchiveGallery: React.FC<PhotoArchiveGalleryProps> = ({
                   onClick={() => onOpenLightbox(idx)}
                   aria-label={`Ver foto ${idx + 1}: ${p.title}`}
                 >
-                  <img src={p.image} alt={p.title} />
+                  <img src={toThumb(p.image)} alt={p.title} loading="lazy" decoding="async" />
                 </button>
               ))}
             </div>

@@ -10,6 +10,18 @@ const securityHeaders = {
 export default defineConfig({
   base: './',
   plugins: [react()],
+  build: {
+    target: 'es2020',
+    cssMinify: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'motion-vendor': ['gsap', 'lenis'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     host: '127.0.0.1',

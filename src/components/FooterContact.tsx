@@ -16,6 +16,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { PAGE_INFO } from '../data/benelgaData';
+import { toThumb } from '../utils/media';
 import { useRecaptcha } from './RecaptchaProvider';
 
 const TOPICS = [
@@ -211,9 +212,11 @@ export const FooterContact: React.FC = () => {
           <aside className="postcard-aside">
             <div className="postcard-stamp">
               <img
-                src={PAGE_INFO.avatar}
+                src={toThumb(PAGE_INFO.avatar)}
                 alt={PAGE_INFO.creator}
                 className="postcard-avatar"
+                loading="lazy"
+                decoding="async"
               />
               <div>
                 <span className="postcard-stamp-kicker">Postal da Cozinha</span>
@@ -223,7 +226,7 @@ export const FooterContact: React.FC = () => {
 
             <div className="postcard-photo-wrap">
               <img
-                src="images/benelga/claudia-hero-editorial.jpg"
+                src="images/benelga/claudia-hero-editorial.webp"
                 alt="Cláudia Marinela sorrindo na sua cozinha luminosa"
                 className="postcard-photo-card"
                 loading="lazy"

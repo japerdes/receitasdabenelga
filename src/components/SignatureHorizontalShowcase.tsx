@@ -11,10 +11,12 @@ import {
   Users,
 } from 'lucide-react';
 import { Recipe } from '../data/benelgaData';
+import { toThumb } from '../utils/media';
 
 interface SignatureHorizontalShowcaseProps {
   recipes: Recipe[];
   onSelectRecipe: (recipe: Recipe) => void;
+  onScrollToY?: (y: number) => void;
 }
 
 const CATEGORY_LABELS: Record<Recipe['category'], string> = {
@@ -28,6 +30,7 @@ const CATEGORY_LABELS: Record<Recipe['category'], string> = {
 export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcaseProps> = ({
   recipes,
   onSelectRecipe,
+  onScrollToY,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -35,6 +38,8 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
   const progressFillRef = useRef<HTMLDivElement | null>(null);
   const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
   const activeIndexRef = useRef(0);
+  const cardRectCacheRef = useRef<WeakMap<HTMLElement, DOMRect>>(new WeakMap());
+  const pointerRafRef = useRef<number>(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -164,19 +169,16 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
       if (recipes.length === 0) return;
       const idx = (targetIdx + recipes.length) % recipes.length;
 
-      // Desktop pinned ScrollTrigger glide
+      // Desktop pinned ScrollTrigger glide synced with Lenis
       if (window.innerWidth >= 960 && scrollTriggerRef.current) {
         const st = scrollTriggerRef.current;
         const ratio = recipes.length > 1 ? idx / (recipes.length - 1) : 0;
         const targetY = st.start + ratio * (st.end - st.start);
-        const proxy = { y: window.scrollY };
-        gsap.to(proxy, {
-          y: targetY,
-          duration: 0.85,
-          ease: 'power3.inOut',
-          overwrite: true,
-          onUpdate: () => window.scrollTo(0, proxy.y),
-        });
+        if (onScrollToY) {
+          onScrollToY(targetY);
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
         return;
       }
 
@@ -204,7 +206,7 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
         progressFillRef.current.style.transform = `scaleX(${scale.toFixed(4)})`;
       }
     },
-    [recipes.length]
+    [recipes.length, onScrollToY]
   );
 
   const handleViewportScroll = useCallback(() => {
@@ -230,12 +232,29 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
     }
   }, [recipes.length]);
 
-  const handleCardPointerMove = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    e.currentTarget.style.setProperty('--pointer-x', `${x.toFixed(0)}px`);
-    e.currentTarget.style.setProperty('--pointer-y', `${y.toFixed(0)}px`);
+  const handleCardPointerEnter = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch') return;
+    cardRectCacheRef.current.set(e.currentTarget, e.currentTarget.getBoundingClientRect());
+  }, []);
+
+  const handleCardPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch') return;
+    const card = e.currentTarget;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (pointerRafRef.current) return;
+    pointerRafRef.current = window.requestAnimationFrame(() => {
+      pointerRafRef.current = 0;
+      const rect = cardRectCacheRef.current.get(card) ?? card.getBoundingClientRect();
+      card.style.setProperty('--pointer-x', `${(clientX - rect.left).toFixed(0)}px`);
+      card.style.setProperty('--pointer-y', `${(clientY - rect.top).toFixed(0)}px`);
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (pointerRafRef.current) window.cancelAnimationFrame(pointerRafRef.current);
+    };
   }, []);
 
   const activeRecipe = recipes[activeIndex] ?? recipes[0];
@@ -278,8 +297,9 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
             >
               <img
                 key={activeRecipe.id}
-                src={activeRecipe.images[0]}
+                src={toThumb(activeRecipe.images[0])}
                 alt={activeRecipe.shortTitle}
+                loading="lazy"
                 decoding="async"
               />
               <span className="showcase-cover-num">{activeNum}</span>
@@ -347,7 +367,12 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
                   onClick={() => handleGoToIndex(idx)}
                   title={`${String(idx + 1).padStart(2, '0')} · ${r.shortTitle}`}
                 >
-                  <img src={r.images[0]} alt={r.shortTitle} loading="lazy" decoding="async" />
+                  <img
+                    src={toThumb(r.images[0])}
+                    alt={r.shortTitle}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <span className="showcase-film-shade" aria-hidden="true" />
                   <span className="showcase-film-num">{String(idx + 1).padStart(2, '0')}</span>
                 </button>
@@ -375,7 +400,8 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
                 key={recipe.id}
                 className={`showcase-card${isActive ? ' is-active' : ''}`}
                 style={{ '--card-accent': recipe.accentColor } as React.CSSProperties}
-                onMouseMove={handleCardPointerMove}
+                onPointerEnter={handleCardPointerEnter}
+                onPointerMove={handleCardPointerMove}
               >
                 <div className="showcase-card-sheen" aria-hidden="true" />
 

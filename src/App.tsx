@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -6,7 +6,6 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { SignatureHorizontalShowcase } from './components/SignatureHorizontalShowcase';
 import { RecipeExplorer } from './components/RecipeExplorer';
-import { RecipeModal } from './components/RecipeModal';
 import { ClaudiaStorySection } from './components/ClaudiaStorySection';
 import { PhotoArchiveGallery } from './components/PhotoArchiveGallery';
 import { ReelsVideoSection } from './components/ReelsVideoSection';
@@ -14,7 +13,12 @@ import { FooterContact } from './components/FooterContact';
 import { RecaptchaProvider } from './components/RecaptchaProvider';
 import { PHOTO_ARCHIVE, Recipe, RECIPES, RecipeCategory } from './data/benelgaData';
 
+const loadRecipeModal = () =>
+  import('./components/RecipeModal').then((m) => ({ default: m.RecipeModal }));
+const LazyRecipeModal = lazy(loadRecipeModal);
+
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
 
 const STORAGE_KEY = 'benelga_saved_recipes_v1';
 
@@ -38,6 +42,23 @@ export default function App() {
     }
   }, []);
 
+  // Preload RecipeModal chunk during idle time so opening a recipe is instant
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const ric = (
+        window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        }
+      ).requestIdleCallback;
+      if (typeof ric === 'function') {
+        ric(() => void loadRecipeModal(), { timeout: 2500 });
+      } else {
+        void loadRecipeModal();
+      }
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -55,7 +76,7 @@ export default function App() {
     }
   }, [savedIds]);
 
-  // Initialize smooth inertial scroll synced with GSAP ScrollTrigger
+  // Initialize smooth inertial scroll synced with GSAP ScrollTrigger (native touch preserved)
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
@@ -64,6 +85,7 @@ export default function App() {
       duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      syncTouch: false,
     });
     lenisRef.current = lenis;
 
@@ -109,6 +131,14 @@ export default function App() {
       lenisRef.current.scrollTo(el, { offset, duration: 1.1 });
     } else {
       el.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleScrollToY = useCallback((y: number) => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(y, { duration: 0.85 });
+    } else {
+      window.scrollTo({ top: y, behavior: 'smooth' });
     }
   }, []);
 
@@ -169,6 +199,7 @@ export default function App() {
           <SignatureHorizontalShowcase
             recipes={showcaseRecipes}
             onSelectRecipe={setSelectedRecipe}
+            onScrollToY={handleScrollToY}
           />
 
           <RecipeExplorer
@@ -200,15 +231,19 @@ export default function App() {
 
         <FooterContact />
 
-        <RecipeModal
-          recipe={selectedRecipe}
-          recipes={RECIPES}
-          isSaved={selectedRecipe ? savedIds.includes(selectedRecipe.id) : false}
-          onToggleSave={handleToggleSave}
-          onSelectRecipe={setSelectedRecipe}
-          onClose={() => setSelectedRecipe(null)}
-          onProgressUpdate={handleProgressUpdate}
-        />
+        {selectedRecipe && (
+          <Suspense fallback={null}>
+            <LazyRecipeModal
+              recipe={selectedRecipe}
+              recipes={RECIPES}
+              isSaved={savedIds.includes(selectedRecipe.id)}
+              onToggleSave={handleToggleSave}
+              onSelectRecipe={setSelectedRecipe}
+              onClose={() => setSelectedRecipe(null)}
+              onProgressUpdate={handleProgressUpdate}
+            />
+          </Suspense>
+        )}
       </div>
     </RecaptchaProvider>
   );
