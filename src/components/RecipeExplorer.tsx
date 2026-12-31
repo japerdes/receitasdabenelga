@@ -1,0 +1,787 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  Clock,
+  Heart,
+  Images,
+  Search,
+  Shuffle,
+  Sparkles,
+  Timer,
+  Users,
+  X,
+  Zap,
+} from 'lucide-react';
+import { CATEGORY_OPTIONS, Recipe, RecipeCategory } from '../data/benelgaData';
+import {
+  getRecipeCompletionInfo,
+  loadAllProgress,
+  parsePrepMinutes,
+} from '../utils/smartKitchen';
+
+interface RecipeExplorerProps {
+  recipes: Recipe[];
+  activeCategory: RecipeCategory;
+  onCategoryChange: (cat: RecipeCategory) => void;
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  savedIds: string[];
+  showSavedOnly: boolean;
+  onToggleSavedOnly: () => void;
+  onToggleSave: (id: string) => void;
+  onSelectRecipe: (recipe: Recipe) => void;
+  progressTick?: number;
+}
+
+const CATEGORY_LABELS: Record<Recipe['category'], string> = {
+  doces: 'Doces & Bebidas',
+  petiscos: 'Petiscos',
+  peixe: 'Peixe & Polvo',
+  carnes: 'Carnes & Tacho',
+  angola: 'Raízes de Angola',
+};
+
+const CATEGORY_THUMBS: Record<RecipeCategory, string> = {
+  todas: 'images/benelga/claudia-hero-editorial.jpg',
+  escritas: 'images/benelga/rabanadas-editorial.jpg',
+  angola: 'images/benelga/dourada-banana-editorial.jpg',
+  peixe: 'images/benelga/polvo-editorial.jpg',
+  carnes: 'images/benelga/asas-frango-editorial.jpg',
+  petiscos: 'images/benelga/tabua-petiscos-editorial.jpg',
+  doces: 'images/benelga/smoothie-reel-editorial.jpg',
+};
+
+interface CulinaryCatalog {
+  id: Exclude<RecipeCategory, 'todas' | 'escritas'>;
+  code: string;
+  title: string;
+  desc: string;
+  accent: string;
+}
+
+const CULINARY_CATALOGS: CulinaryCatalog[] = [
+  {
+    id: 'angola',
+    code: 'CATÁLOGO 01',
+    title: 'Raízes de Angola & Fusão',
+    desc: 'Sabores afetivos de Angola recriados em Ourém — banana frita dourada, funge macio e peixe grelhado.',
+    accent: 'var(--ceramic-teal)',
+  },
+  {
+    id: 'peixe',
+    code: 'CATÁLOGO 02',
+    title: 'Peixe, Polvo & Marisco',
+    desc: 'Tradição atlântica de polvo tenro à galega, escabeches perfumados com alho e marisco em molho caseiro.',
+    accent: 'var(--rose-deep)',
+  },
+  {
+    id: 'carnes',
+    code: 'CATÁLOGO 03',
+    title: 'Carnes & Comida de Tacho',
+    desc: 'Clássicos reconfortantes de família — das asas crocantes com molho de picles à francesinha e aos estufados.',
+    accent: 'var(--terracotta)',
+  },
+  {
+    id: 'petiscos',
+    code: 'CATÁLOGO 04',
+    title: 'Petiscos, Tábuas & Temperos',
+    desc: 'Entradas luminosas para partilhar, tábuas festivas com frutas e o célebre tempero caseiro da Cláudia.',
+    accent: 'var(--louro-green)',
+  },
+  {
+    id: 'doces',
+    code: 'CATÁLOGO 05',
+    title: 'Doces de Festa & Bebidas',
+    desc: 'O perfume da canela e do leite condensado cozido no Natal junto à frescura das frutas tropicais.',
+    accent: 'var(--rose)',
+  },
+];
+
+export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
+  recipes,
+  activeCategory,
+  onCategoryChange,
+  searchQuery,
+  onSearchChange,
+  savedIds,
+  showSavedOnly,
+  onToggleSavedOnly,
+  onToggleSave,
+  onSelectRecipe,
+  progressTick = 0,
+}) => {
+  const [quickFastOnly, setQuickFastOnly] = useState(false);
+  const [quickSimpleOnly, setQuickSimpleOnly] = useState(false);
+  const [sortByFastest, setSortByFastest] = useState(false);
+  const [spotlightIdx, setSpotlightIdx] = useState(1);
+
+  const progressMap = useMemo(() => {
+    void progressTick;
+    return loadAllProgress();
+  }, [progressTick, recipes]);
+
+  const writtenCount = useMemo(
+    () => recipes.filter((r) => r.format === 'escrita').length,
+    [recipes]
+  );
+
+  const savedRecipes = useMemo(
+    () => recipes.filter((r) => savedIds.includes(r.id)),
+    [recipes, savedIds]
+  );
+
+  const spotlightRecipe = recipes[spotlightIdx % Math.max(1, recipes.length)] ?? recipes[0];
+  const spotIngCount = spotlightRecipe
+    ? spotlightRecipe.ingredientGroups.reduce((sum, g) => sum + g.items.length, 0)
+    : 0;
+
+  const handleShuffleSpotlight = () => {
+    if (recipes.length <= 1) return;
+    setSpotlightIdx((prev) => (prev + 1) % recipes.length);
+  };
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<RecipeCategory, number> = {
+      todas: recipes.length,
+      escritas: 0,
+      angola: 0,
+      peixe: 0,
+      carnes: 0,
+      petiscos: 0,
+      doces: 0,
+    };
+
+    for (const r of recipes) {
+      if (r.format === 'escrita') counts.escritas += 1;
+      counts[r.category] += 1;
+      for (const sec of r.secondaryCategories || []) {
+        if (sec !== r.category) {
+          counts[sec] += 1;
+        }
+      }
+    }
+
+    return counts;
+  }, [recipes]);
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = recipes.filter((r) => {
+      if (showSavedOnly && !savedIds.includes(r.id)) return false;
+
+      if (activeCategory === 'escritas' && r.format !== 'escrita') return false;
+      if (
+        activeCategory !== 'todas' &&
+        activeCategory !== 'escritas' &&
+        r.category !== activeCategory &&
+        !(r.secondaryCategories || []).includes(activeCategory)
+      ) {
+        return false;
+      }
+
+      if (quickFastOnly && parsePrepMinutes(r.prepTime) > 25) return false;
+      if (quickSimpleOnly) {
+        const totalIng = r.ingredientGroups.reduce((sum, g) => sum + g.items.length, 0);
+        if (totalIng > 6) return false;
+      }
+
+      if (!q) return true;
+      const haystack = [
+        r.title,
+        r.subtitle,
+        r.intro,
+        r.hashtags.join(' '),
+        ...r.ingredientGroups.flatMap((g) => g.items.map((i) => i.item)),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+
+    if (sortByFastest) {
+      return [...list].sort(
+        (a, b) => parsePrepMinutes(a.prepTime) - parsePrepMinutes(b.prepTime)
+      );
+    }
+    return list;
+  }, [
+    recipes,
+    activeCategory,
+    searchQuery,
+    showSavedOnly,
+    savedIds,
+    quickFastOnly,
+    quickSimpleOnly,
+    sortByFastest,
+  ]);
+
+  const isFiltered =
+    activeCategory !== 'todas' ||
+    showSavedOnly ||
+    searchQuery.trim().length > 0 ||
+    quickFastOnly ||
+    quickSimpleOnly ||
+    sortByFastest;
+  const isCatalogView = !isFiltered;
+
+  const activeFilterLabel = useMemo(() => {
+    if (showSavedOnly) return 'Meu Caderno';
+    if (activeCategory !== 'todas') {
+      return CATEGORY_OPTIONS.find((c) => c.id === activeCategory)?.label ?? 'Catálogo';
+    }
+    if (searchQuery.trim().length > 0) return `Pesquisa: “${searchQuery.trim()}”`;
+    if (quickFastOnly) return 'Rápidas ≤ 25 min';
+    if (quickSimpleOnly) return 'Poucos Ingredientes';
+    if (sortByFastest) return 'Ordenado por Menor Tempo';
+    return 'Todos os Catálogos';
+  }, [showSavedOnly, activeCategory, searchQuery, quickFastOnly, quickSimpleOnly, sortByFastest]);
+
+  const handleResetFilters = () => {
+    onSearchChange('');
+    onCategoryChange('todas');
+    setQuickFastOnly(false);
+    setQuickSimpleOnly(false);
+    setSortByFastest(false);
+    if (showSavedOnly) onToggleSavedOnly();
+  };
+
+  const renderRecipeGrid = (items: Recipe[]) => {
+    const hasLeadCard = items.length % 3 === 1;
+    const hasPairRow = items.length % 3 === 2;
+
+    return (
+      <div className="recipe-grid">
+        {items.map((recipe, idx) => {
+          const isSaved = savedIds.includes(recipe.id);
+          const isLead = idx === 0 && hasLeadCard;
+          const isPair = (idx === 0 || idx === 1) && hasPairRow;
+          const totalIngredients = recipe.ingredientGroups.reduce(
+            (sum, g) => sum + g.items.length,
+            0
+          );
+          const totalSteps = recipe.stepGroups.reduce((sum, g) => sum + g.steps.length, 0);
+          const progInfo = getRecipeCompletionInfo(recipe, progressMap[recipe.id]);
+
+          return (
+            <article
+              key={recipe.id}
+              className={`recipe-card${isLead ? ' is-lead' : ''}${isPair ? ' is-pair' : ''}`}
+              style={
+                {
+                  animationDelay: `${Math.min(idx * 36, 260)}ms`,
+                  '--card-accent': recipe.accentColor,
+                } as React.CSSProperties
+              }
+            >
+              <div className="recipe-card-media-wrap">
+                <div className="recipe-card-media" onClick={() => onSelectRecipe(recipe)}>
+                  <img src={recipe.images[0]} alt={recipe.alt} loading="lazy" decoding="async" />
+                  <div className="recipe-media-vignette" aria-hidden="true" />
+                  <div className="recipe-badge-row">
+                    <span
+                      className={`badge ${
+                        recipe.format === 'escrita' ? 'badge-written' : 'badge-special'
+                      }`}
+                    >
+                      <span className="badge-dot" aria-hidden="true" />
+                      <span>
+                        {recipe.format === 'escrita' ? 'Receita Escrita' : 'Especial da Cozinha'}
+                      </span>
+                    </span>
+                    {recipe.images.length > 1 && (
+                      <span className="badge badge-photos">
+                        <Images
+                          size={11}
+                          style={{ display: 'inline', verticalAlign: '-1px' }}
+                        />{' '}
+                        {recipe.images.length}
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`fav-btn ${isSaved ? 'saved' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleSave(recipe.id);
+                    }}
+                    aria-label={isSaved ? 'Remover das guardadas' : 'Guardar receita no caderno'}
+                    title={isSaved ? 'Guardada no Meu Caderno' : 'Guardar no Meu Caderno'}
+                  >
+                    <Heart size={16} fill={isSaved ? 'currentColor' : 'none'} />
+                  </button>
+
+                  <div className="recipe-media-plaque">
+                    <Sparkles size={11} aria-hidden="true" />
+                    <span>{recipe.difficulty}</span>
+                    <span className="recipe-plaque-dot" aria-hidden="true">
+                      •
+                    </span>
+                    <span>{totalIngredients} ingr.</span>
+                  </div>
+
+                  {progInfo.pct > 0 && (
+                    <span
+                      className={`recipe-smart-status ${progInfo.pct === 100 ? 'is-done' : ''}`}
+                    >
+                      {progInfo.pct === 100
+                        ? 'Preparada ✓'
+                        : `Em preparo • ${progInfo.pct}%`}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="recipe-card-body">
+                <div className="recipe-card-meta">
+                  <span className="recipe-meta-num">Nº {recipe.number}</span>
+                  <span className="recipe-meta-cat">{CATEGORY_LABELS[recipe.category]}</span>
+                  <span className="recipe-meta-date">{recipe.datePosted}</span>
+                </div>
+
+                <h3 className="recipe-card-title" onClick={() => onSelectRecipe(recipe)}>
+                  {recipe.title}
+                </h3>
+
+                <p className="recipe-card-desc">{recipe.subtitle}</p>
+
+                {isLead && (
+                  <div className="recipe-lead-extra">
+                    {recipe.verbatimQuote && (
+                      <blockquote className="recipe-lead-quote">
+                        “{recipe.verbatimQuote}”
+                      </blockquote>
+                    )}
+                    <div className="recipe-lead-specs" aria-label="Resumo rápido da receita">
+                      <div className="recipe-lead-spec">
+                        <span>Tempo</span>
+                        <strong>{recipe.prepTime}</strong>
+                      </div>
+                      <div className="recipe-lead-spec">
+                        <span>Rendimento</span>
+                        <strong>
+                          {recipe.servingsBase} {recipe.servingsLabel}
+                        </strong>
+                      </div>
+                      <div className="recipe-lead-spec">
+                        <span>Ingredientes</span>
+                        <strong>{totalIngredients} itens</strong>
+                      </div>
+                      <div className="recipe-lead-spec">
+                        <span>Preparo</span>
+                        <strong>{totalSteps} passos</strong>
+                      </div>
+                    </div>
+                    <div className="recipe-lead-actions">
+                      <button
+                        type="button"
+                        className="lead-primary-cta"
+                        onClick={() => onSelectRecipe(recipe)}
+                      >
+                        <span>Abrir em Modo Cozinha</span>
+                        <ArrowRight size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`lead-save-cta ${isSaved ? 'is-saved' : ''}`}
+                        onClick={() => onToggleSave(recipe.id)}
+                        aria-pressed={isSaved}
+                      >
+                        <Heart size={15} fill={isSaved ? 'currentColor' : 'none'} />
+                        <span>{isSaved ? 'Guardada' : 'Guardar'}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="recipe-card-footer">
+                  <div className="recipe-card-stats">
+                    <span className="recipe-card-stat">
+                      <Clock size={13} /> {recipe.prepTime}
+                    </span>
+                    <span className="recipe-card-stat">
+                      <Users size={13} /> {recipe.servingsBase} {recipe.servingsLabel}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="open-recipe-pill"
+                    onClick={() => onSelectRecipe(recipe)}
+                  >
+                    <span>{isLead ? 'Modo Cozinha' : 'Ver receita'}</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    );
+  };
+
+  return (
+    <section id="receitas" className="explorer-section">
+      <div className="container">
+        {/* Balanced 2-Column Editorial Masthead */}
+        <div className="explorer-masthead">
+          <div className="explorer-masthead-copy">
+            <div className="explorer-kicker-pill">
+              <span className="explorer-kicker-icon" aria-hidden="true">
+                <BookOpen size={12} />
+              </span>
+              <span className="explorer-kicker-text">Catálogos da Cozinha</span>
+              <span className="explorer-kicker-badge">
+                {CULINARY_CATALOGS.length} coleções • {recipes.length} pratos
+              </span>
+            </div>
+            <h2 className="section-heading">
+              Receitas organizadas
+              <br />
+              <em>nos seus catálogos</em>
+            </h2>
+            <p className="section-lead">
+              Cada prato da Cláudia Marinela arrumado na sua coleção — explore os cinco catálogos
+              culinários da casa ou filtre por ingrediente, receitas escritas e favoritos guardados.
+            </p>
+          </div>
+
+          {spotlightRecipe && (
+            <aside
+              className="explorer-spotlight-widget"
+              style={{ '--spot-accent': spotlightRecipe.accentColor } as React.CSSProperties}
+              aria-label="Sugestão inteligente e atalhos do caderno"
+            >
+              <div className="explorer-spot-main">
+                <button
+                  type="button"
+                  className="explorer-spot-cover"
+                  onClick={() => onSelectRecipe(spotlightRecipe)}
+                  title={`Abrir ${spotlightRecipe.title}`}
+                >
+                  <img
+                    key={spotlightRecipe.id}
+                    src={spotlightRecipe.images[0]}
+                    alt={spotlightRecipe.shortTitle}
+                    decoding="async"
+                  />
+                  <span className="explorer-spot-num">Nº {spotlightRecipe.number}</span>
+                </button>
+
+                <div className="explorer-spot-info">
+                  <div className="explorer-spot-eyebrow">
+                    <span className="explorer-spot-dot" aria-hidden="true" />
+                    <span>Sugestão da Cozinha</span>
+                    <span className="explorer-spot-time">{spotlightRecipe.prepTime}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="explorer-spot-title"
+                    onClick={() => onSelectRecipe(spotlightRecipe)}
+                    title={spotlightRecipe.title}
+                  >
+                    {spotlightRecipe.shortTitle}
+                  </button>
+                  <span className="explorer-spot-sub">
+                    {CATEGORY_LABELS[spotlightRecipe.category]} • {spotlightRecipe.difficulty} •{' '}
+                    {spotIngCount} ingr.
+                  </span>
+                </div>
+
+                <div className="explorer-spot-actions">
+                  <button
+                    type="button"
+                    className="explorer-shuffle-btn"
+                    onClick={handleShuffleSpotlight}
+                    aria-label="Sortear outro prato"
+                    title="Sortear outro prato"
+                  >
+                    <Shuffle size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="explorer-open-btn"
+                    onClick={() => onSelectRecipe(spotlightRecipe)}
+                  >
+                    <span>Abrir</span>
+                    <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="explorer-spot-shelf">
+                <button
+                  type="button"
+                  className={`explorer-shelf-pill ${isCatalogView ? 'active' : ''}`}
+                  onClick={handleResetFilters}
+                >
+                  <span className="explorer-avatar-stack" aria-hidden="true">
+                    {recipes.slice(0, 3).map((r) => (
+                      <img key={r.id} src={r.images[0]} alt="" decoding="async" />
+                    ))}
+                  </span>
+                  <span className="explorer-shelf-copy">
+                    <strong>{recipes.length} Pratos</strong>
+                    <small>{CULINARY_CATALOGS.length} catálogos</small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`explorer-shelf-pill ${
+                    !showSavedOnly && activeCategory === 'escritas' ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    if (showSavedOnly) onToggleSavedOnly();
+                    onCategoryChange('escritas');
+                  }}
+                >
+                  <span className="explorer-avatar-stack is-single" aria-hidden="true">
+                    <img
+                      src={recipes.find((r) => r.format === 'escrita')?.images[0] ?? recipes[0].images[0]}
+                      alt=""
+                      decoding="async"
+                    />
+                  </span>
+                  <span className="explorer-shelf-copy">
+                    <strong>{writtenCount} Escritas</strong>
+                    <small>Passo a passo</small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`explorer-shelf-pill is-saved ${showSavedOnly ? 'active' : ''}`}
+                  onClick={onToggleSavedOnly}
+                >
+                  <span
+                    className={`explorer-avatar-stack ${
+                      savedRecipes.length === 0 ? 'is-heart' : savedRecipes.length === 1 ? 'is-single' : ''
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {savedRecipes.length === 0 ? (
+                      <span className="explorer-heart-badge">
+                        <Heart size={12} fill="currentColor" />
+                      </span>
+                    ) : (
+                      savedRecipes.slice(0, 3).map((r) => (
+                        <img key={r.id} src={r.images[0]} alt="" decoding="async" />
+                      ))
+                    )}
+                  </span>
+                  <span className="explorer-shelf-copy">
+                    <strong>{savedIds.length} Guardadas</strong>
+                    <small>Meu Caderno</small>
+                  </span>
+                </button>
+              </div>
+            </aside>
+          )}
+        </div>
+
+        {/* 2-Tier Apple Spotlight Search & Filter Dock */}
+        <div className="explorer-toolbar">
+          <div className="explorer-toolbar-top">
+            <div className="search-box">
+              <Search size={17} className="search-icon" aria-hidden="true" />
+              <input
+                type="text"
+                inputMode="search"
+                placeholder="Pesquisar prato ou ingrediente (ex: polvo, banana, canela)..."
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                aria-label="Procurar receita ou ingrediente"
+              />
+              <div className="search-inline-end">
+                <span className="search-inline-count" aria-live="polite">
+                  {isFiltered ? `${filtered.length}/${recipes.length}` : `${filtered.length} pratos`}
+                </span>
+                {searchQuery.trim().length > 0 && (
+                  <button
+                    type="button"
+                    className="search-clear-btn"
+                    onClick={() => onSearchChange('')}
+                    aria-label="Limpar pesquisa"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="explorer-toolbar-actions">
+              <div className="explorer-smart-capsule" role="group" aria-label="Filtros inteligentes">
+                <button
+                  type="button"
+                  className={`smart-seg-btn ${quickFastOnly ? 'active' : ''}`}
+                  aria-pressed={quickFastOnly}
+                  onClick={() => setQuickFastOnly((v) => !v)}
+                >
+                  <Zap size={13} />
+                  <span>≤ 25 min</span>
+                </button>
+                <button
+                  type="button"
+                  className={`smart-seg-btn ${quickSimpleOnly ? 'active' : ''}`}
+                  aria-pressed={quickSimpleOnly}
+                  onClick={() => setQuickSimpleOnly((v) => !v)}
+                >
+                  <Sparkles size={13} />
+                  <span>≤ 6 ingr.</span>
+                </button>
+                <button
+                  type="button"
+                  className={`smart-seg-btn ${sortByFastest ? 'active' : ''}`}
+                  aria-pressed={sortByFastest}
+                  onClick={() => setSortByFastest((v) => !v)}
+                >
+                  <Timer size={13} />
+                  <span>Mais rápidas</span>
+                </button>
+              </div>
+
+              {isFiltered && (
+                <button
+                  type="button"
+                  className="explorer-reset-btn"
+                  onClick={handleResetFilters}
+                  title="Limpar todos os filtros"
+                >
+                  <X size={13} />
+                  <span>Limpar</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                className={`saved-notebook-btn ${showSavedOnly ? 'active' : ''}`}
+                onClick={onToggleSavedOnly}
+                aria-pressed={showSavedOnly}
+              >
+                <Heart size={15} fill={showSavedOnly ? 'currentColor' : 'none'} />
+                <span>Meu Caderno</span>
+                <span className="saved-notebook-count">{savedIds.length}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="filter-bar" role="tablist" aria-label="Categorias de receitas">
+            {CATEGORY_OPTIONS.map((cat) => {
+              const isActive = !showSavedOnly && activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`filter-pill ${isActive ? 'active' : ''}`}
+                  onClick={() => {
+                    if (showSavedOnly) onToggleSavedOnly();
+                    onCategoryChange(cat.id);
+                  }}
+                >
+                  <img
+                    src={CATEGORY_THUMBS[cat.id]}
+                    alt=""
+                    className="filter-pill-avatar"
+                    decoding="async"
+                  />
+                  <span>{cat.id === 'todas' ? 'Todas' : cat.label}</span>
+                  <span className="filter-pill-count">{categoryCounts[cat.id]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Organized 5-Catalog Shelves or Filtered Grid */}
+        {filtered.length === 0 ? (
+          <div className="empty-state">
+            <p className="script-note" style={{ fontSize: '1.35rem', margin: 0 }}>
+              Oops, não encontrámos essa receita!
+            </p>
+            <p style={{ color: 'var(--ink-muted)', marginTop: '0.5rem' }}>
+              Experimente limpar a pesquisa ou selecionar outra categoria do caderno.
+            </p>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ marginTop: '1rem' }}
+              onClick={handleResetFilters}
+            >
+              <X size={16} />
+              <span>Ver todos os 5 catálogos</span>
+            </button>
+          </div>
+        ) : isCatalogView ? (
+          <div className="catalog-shelves">
+            {CULINARY_CATALOGS.map((catalog) => {
+              const items = recipes.filter((r) => r.category === catalog.id);
+              if (items.length === 0) return null;
+              return (
+                <div
+                  key={catalog.id}
+                  className="catalog-shelf"
+                  style={{ '--shelf-accent': catalog.accent } as React.CSSProperties}
+                >
+                  <div className="catalog-shelf-header">
+                    <div className="catalog-shelf-lead">
+                      <img
+                        src={items[0].images[0]}
+                        alt={catalog.title}
+                        className="catalog-shelf-thumb"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <div className="catalog-shelf-copy">
+                        <div className="catalog-shelf-meta">
+                          <span className="catalog-shelf-code">{catalog.code}</span>
+                          <span className="catalog-shelf-count">
+                            {items.length} {items.length === 1 ? 'prato' : 'pratos'}
+                          </span>
+                        </div>
+                        <h3 className="catalog-shelf-title">{catalog.title}</h3>
+                        <p className="catalog-shelf-desc">{catalog.desc}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="catalog-shelf-btn"
+                      onClick={() => onCategoryChange(catalog.id)}
+                    >
+                      <span>Abrir catálogo ({categoryCounts[catalog.id]})</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                  {renderRecipeGrid(items)}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="catalog-filtered-wrap">
+            <div className="active-catalog-banner">
+              <div className="active-catalog-banner-info">
+                <strong>{activeFilterLabel}</strong>
+                <span className="catalog-shelf-count">
+                  {filtered.length} {filtered.length === 1 ? 'receita' : 'receitas'}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="active-catalog-back"
+                onClick={handleResetFilters}
+              >
+                ← Ver todos os 5 catálogos
+              </button>
+            </div>
+            {renderRecipeGrid(filtered)}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};

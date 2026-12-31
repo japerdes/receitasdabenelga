@@ -1,0 +1,282 @@
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  HeartHandshake,
+  MapPin,
+  Quote,
+  Users,
+} from 'lucide-react';
+import { PAGE_INFO, STORY_NOTES, TIMELINE } from '../data/benelgaData';
+
+const AUTHOR_PORTRAIT_EDITORIAL = 'images/benelga/claudia-hero-editorial.jpg';
+
+export const ClaudiaStorySection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [activeNoteIdx, setActiveNoteIdx] = useState(0);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from('.memoir-spread', {
+        y: 30,
+        opacity: 0,
+        duration: 0.78,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.memoir-spread',
+          start: 'top 86%',
+          once: true,
+        },
+      });
+
+      gsap.from('.timeline-card', {
+        y: 26,
+        opacity: 0,
+        stagger: 0.09,
+        duration: 0.68,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.timeline-strip',
+          start: 'top 88%',
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  const totalChapters = STORY_NOTES.length;
+  const currentNote = STORY_NOTES[activeNoteIdx] ?? STORY_NOTES[0];
+  const chapterLabel = String(activeNoteIdx + 1).padStart(2, '0');
+  const totalLabel = String(totalChapters).padStart(2, '0');
+
+  const handlePrev = () => {
+    setActiveNoteIdx((prev) => (prev - 1 + totalChapters) % totalChapters);
+  };
+
+  const handleNext = () => {
+    setActiveNoteIdx((prev) => (prev + 1) % totalChapters);
+  };
+
+  return (
+    <section id="historia" className="story-section" ref={sectionRef}>
+      <div className="container">
+        {/* Balanced 2-Column Editorial Masthead */}
+        <div className="story-masthead">
+          <div className="story-masthead-copy">
+            <span className="eyebrow">
+              <HeartHandshake size={14} />
+              Catálogo Biográfico • De Angola a Ourém
+            </span>
+            <h2 className="section-heading">
+              A história e o carinho de
+              <br />
+              <em>Cláudia Marinela</em>
+            </h2>
+            <p className="section-lead">
+              Mais do que ingredientes e medidas, a página Receitas da Benelga cresceu através de
+              mensagens verdadeiras, resiliência e gratidão partilhada com 58 mil seguidores.
+            </p>
+          </div>
+
+          <aside className="author-profile-card" aria-label="Perfil da autora Cláudia Marinela">
+            <div className="author-profile-head">
+              <img
+                src={AUTHOR_PORTRAIT_EDITORIAL}
+                alt={PAGE_INFO.creator}
+                decoding="async"
+                className="author-profile-avatar"
+              />
+              <div>
+                <span className="author-profile-kicker">Perfil da Autora</span>
+                <strong className="author-profile-name">{PAGE_INFO.creator}</strong>
+                <span className="author-profile-signature script-note">
+                  Com carinho, sempre ♥
+                </span>
+              </div>
+            </div>
+
+            <div className="author-profile-facts">
+              <div className="author-fact">
+                <MapPin size={14} className="author-fact-icon" />
+                <small>Origem</small>
+                <strong>Angola → Ourém</strong>
+              </div>
+              <div className="author-fact">
+                <Calendar size={14} className="author-fact-icon" />
+                <small>Fundação</small>
+                <strong>7 Abr 2019</strong>
+              </div>
+              <div className="author-fact">
+                <Users size={14} className="author-fact-icon" />
+                <small>Comunidade</small>
+                <strong>{PAGE_INFO.followersDisplay}</strong>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        {/* 2-Page Open Culinary Memoir Spread */}
+        <div className="memoir-spread" role="region" aria-label="Diário de memórias de Cláudia Marinela">
+          {/* Left Page — Portrait & Mini Thumbnails */}
+          <div className="memoir-left">
+            <div className="memoir-portrait-frame">
+              <span className="memoir-chapter-badge">
+                Capítulo {chapterLabel} / {totalLabel}
+              </span>
+              {STORY_NOTES.map((note, idx) => (
+                <img
+                  key={note.id}
+                  src={note.portrait}
+                  alt={note.portraitAlt}
+                  decoding="async"
+                  className={`memoir-portrait-img ${idx === activeNoteIdx ? 'active' : ''}`}
+                />
+              ))}
+              <div className="memoir-portrait-plaque">
+                <span>{currentNote.tag}</span>
+                <small>{currentNote.date}</small>
+              </div>
+            </div>
+
+            <div className="memoir-thumbs" role="tablist" aria-label="Selecionar retrato do capítulo">
+              {STORY_NOTES.map((note, idx) => {
+                const isActive = idx === activeNoteIdx;
+                return (
+                  <button
+                    key={note.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`memoir-thumb ${isActive ? 'active' : ''}`}
+                    onClick={() => setActiveNoteIdx(idx)}
+                    aria-label={`Ver capítulo ${String(idx + 1).padStart(2, '0')}: ${note.tag}`}
+                    title={`${note.tag} (${note.date})`}
+                  >
+                    <img src={note.portrait} alt={note.tag} decoding="async" />
+                    <span className="memoir-thumb-num">{String(idx + 1).padStart(2, '0')}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right Page — Verbatim Letter & 2x2 Chapter Index */}
+          <div className="memoir-right">
+            <div className="memoir-top-bar">
+              <div className="memoir-active-meta">
+                <span className="memoir-tag">{currentNote.tag}</span>
+                <span className="memoir-date">{currentNote.date}</span>
+              </div>
+
+              <div className="memoir-nav-controls">
+                <button
+                  type="button"
+                  className="memoir-nav-btn"
+                  onClick={handlePrev}
+                  aria-label="Capítulo anterior"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <span className="memoir-nav-count">
+                  {chapterLabel} / {totalLabel}
+                </span>
+                <button
+                  type="button"
+                  className="memoir-nav-btn"
+                  onClick={handleNext}
+                  aria-label="Próximo capítulo"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div key={currentNote.id} className="memoir-chapter-body">
+              <h3 className="memoir-title">{currentNote.title}</h3>
+
+              <div className="memoir-letter-box">
+                <Quote size={28} className="memoir-quote-watermark" aria-hidden="true" />
+                <blockquote className="memoir-quote">{currentNote.verbatim}</blockquote>
+                <span className="memoir-signature script-note">— Cláudia Marinela</span>
+              </div>
+
+              <div className="memoir-footer">
+                {currentNote.stats && <span className="memoir-stats-pill">{currentNote.stats}</span>}
+                <a
+                  href={currentNote.permalink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="memoir-fb-link"
+                >
+                  <span>Ver publicação no Facebook</span>
+                  <ExternalLink size={14} />
+                </a>
+              </div>
+            </div>
+
+            {/* 2x2 Interactive Chapter Index */}
+            <div className="memoir-index-wrap">
+              <span className="memoir-index-kicker">Capítulos da História</span>
+              <div className="memoir-chapters-grid" role="tablist" aria-label="Índice dos capítulos">
+                {STORY_NOTES.map((note, idx) => {
+                  const isActive = idx === activeNoteIdx;
+                  const num = String(idx + 1).padStart(2, '0');
+                  return (
+                    <button
+                      key={note.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`memoir-chapter-card ${isActive ? 'active' : ''}`}
+                      onClick={() => setActiveNoteIdx(idx)}
+                    >
+                      <span className="memoir-chapter-card-num">{num}</span>
+                      <span className="memoir-chapter-card-copy">
+                        <strong>{note.tag}</strong>
+                        <small>{note.date}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Connected Journey Timeline Sub-Section */}
+        <div className="timeline-block">
+          <div className="timeline-header">
+            <span className="timeline-rule" aria-hidden="true" />
+            <div className="timeline-header-copy">
+              <span className="timeline-kicker">Marcos da Nossa Caminhada</span>
+              <h3 className="timeline-heading">2019 a Hoje</h3>
+            </div>
+            <span className="timeline-rule" aria-hidden="true" />
+          </div>
+
+          <div className="timeline-strip">
+            <div className="timeline-connector-line" aria-hidden="true" />
+            {TIMELINE.map((item, idx) => (
+              <article key={item.year} className="timeline-card">
+                <div className="timeline-node-row">
+                  <span className="timeline-node">{String(idx + 1).padStart(2, '0')}</span>
+                  <span className="timeline-year">{item.year}</span>
+                </div>
+                <div className="timeline-date">{item.date}</div>
+                <h4>{item.title}</h4>
+                <p>{item.description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

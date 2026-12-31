@@ -1,0 +1,352 @@
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  Eye,
+  Film,
+  Heart,
+  Music2,
+  Pause,
+  Play,
+  Youtube,
+} from 'lucide-react';
+import { LONG_VIDEOS, PAGE_INFO, REELS_SHOWCASE } from '../data/benelgaData';
+
+const STORY_DURATION_MS = 5500;
+
+export const ReelsVideoSection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const activeReel = REELS_SHOWCASE[activeIdx] ?? REELS_SHOWCASE[0];
+
+  // Auto-advance the vertical story player when unpaused & not hovered
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || isPaused || isHovered) return;
+    const timer = window.setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % REELS_SHOWCASE.length);
+    }, STORY_DURATION_MS);
+    return () => window.clearInterval(timer);
+  }, [isPaused, isHovered, activeIdx]);
+
+  // Smooth scroll entrance animation
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from('.vstudio-reveal', {
+        y: 26,
+        opacity: 0,
+        stagger: 0.1,
+        duration: 0.72,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 84%',
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => {
+      ctx.revert();
+      ScrollTrigger.refresh();
+    };
+  }, []);
+
+  const handleStep = (delta: number) => {
+    setActiveIdx((prev) => (prev + delta + REELS_SHOWCASE.length) % REELS_SHOWCASE.length);
+  };
+
+  return (
+    <section id="videos" className="reels-section" ref={sectionRef}>
+      <div className="container">
+        {/* Part 1 — Balanced Sunlit Editorial Masthead */}
+        <div className="vstudio-masthead vstudio-reveal">
+          <div>
+            <span className="eyebrow">
+              <Film size={13} />
+              Catálogo em Vídeo • Reels &amp; Episódios
+            </span>
+            <h2 className="section-heading">
+              Reels &amp; canal
+              <br />
+              <em>Receitas da Benelga</em>
+            </h2>
+            <p className="section-lead">
+              Acompanhe os pratos em movimento no Teatro de Reels e subscreva o canal no YouTube (
+              <strong>@receitasdabenelga1</strong>) para episódios completos passo a passo.
+            </p>
+          </div>
+
+          <aside className="vstudio-channels" aria-label="Canais oficiais de vídeo">
+            <div className="vstudio-channels-head">
+              <img
+                src={PAGE_INFO.avatar}
+                alt={PAGE_INFO.creator}
+                className="vstudio-channels-avatar"
+                decoding="async"
+              />
+              <div>
+                <small>Canais Oficiais</small>
+                <strong>{PAGE_INFO.name}</strong>
+                <span>
+                  {PAGE_INFO.handle} • @receitasdabenelga1
+                </span>
+              </div>
+            </div>
+            <div className="vstudio-channels-actions">
+              <a
+                href={`${PAGE_INFO.facebookUrl}/reels`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-primary vstudio-cta-sm"
+              >
+                <span>Facebook Reels</span>
+                <ExternalLink size={14} />
+              </a>
+              <a
+                href={PAGE_INFO.youtubeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-secondary vstudio-cta-sm"
+              >
+                <Youtube size={15} />
+                <span>Canal YouTube</span>
+              </a>
+            </div>
+          </aside>
+        </div>
+
+        {/* Part 2 — Interactive 2-Column Vertical Story Theater + 2x4 Playlist */}
+        <div className="vstudio-theater vstudio-reveal">
+          {/* Left: Vertical Story / Phone Frame */}
+          <div
+            className={`vstudio-phone ${isPaused || isHovered ? 'is-paused' : ''}`}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
+            <div className="vstudio-phone-screen">
+              {/* 8 Segmented Auto-Advancing Progress Bars */}
+              <div className="vstudio-progress-bars" role="tablist" aria-label="Progresso dos Reels">
+                {REELS_SHOWCASE.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activeIdx}
+                    aria-label={`Ver Reel ${idx + 1}: ${item.title}`}
+                    className={`vstudio-seg ${
+                      idx < activeIdx ? 'is-done' : idx === activeIdx ? 'is-active' : ''
+                    }`}
+                    onClick={() => setActiveIdx(idx)}
+                  >
+                    <span
+                      key={`${item.id}-${idx === activeIdx ? activeIdx : 'idle'}`}
+                      className="vstudio-seg-fill"
+                    />
+                  </button>
+                ))}
+              </div>
+
+              {/* Creator Story Header */}
+              <div className="vstudio-story-top">
+                <div className="vstudio-story-author">
+                  <img src={PAGE_INFO.avatar} alt={PAGE_INFO.creator} />
+                  <div>
+                    <strong>{PAGE_INFO.creator}</strong>
+                    <span>{PAGE_INFO.handle}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="vstudio-pause-btn"
+                  onClick={() => setIsPaused((p) => !p)}
+                  aria-label={isPaused ? 'Retomar reprodução automática' : 'Pausar reprodução automática'}
+                >
+                  {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
+                </button>
+              </div>
+
+              {/* Active Dish Image with Subtle Ken Burns Motion */}
+              <img
+                key={activeReel.id}
+                src={activeReel.image}
+                alt={activeReel.title}
+                className="vstudio-phone-img"
+                decoding="async"
+              />
+              <div className="vstudio-phone-shade" aria-hidden="true" />
+
+              {/* Bottom Overlay Controls */}
+              <div className="vstudio-phone-bottom">
+                <div className="vstudio-phone-chips">
+                  <span className="vstudio-chip-dark">{activeReel.tag}</span>
+                  <span className="vstudio-chip-dark">
+                    <Eye size={12} /> {activeReel.views}
+                  </span>
+                </div>
+
+                {activeReel.audio && (
+                  <div className="vstudio-phone-audio">
+                    <Music2 size={12} />
+                    <span>{activeReel.audio}</span>
+                  </div>
+                )}
+
+                <a
+                  href={activeReel.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="vstudio-watch-btn"
+                >
+                  <Play size={15} fill="currentColor" />
+                  <span>Assistir Reel Original</span>
+                  <ExternalLink size={13} />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Active Reel Editorial Summary + 2x4 Interactive Playlist */}
+          <div className="vstudio-playlist-side">
+            <div className="vstudio-active-card">
+              <div className="vstudio-active-top">
+                <span className="vstudio-episode-pill">
+                  Reel #{String(activeIdx + 1).padStart(2, '0')} de{' '}
+                  {String(REELS_SHOWCASE.length).padStart(2, '0')} • {activeReel.tag}
+                </span>
+                <div className="vstudio-step-btns">
+                  <button
+                    type="button"
+                    className="vstudio-step-btn"
+                    onClick={() => handleStep(-1)}
+                    aria-label="Reel anterior"
+                  >
+                    <ChevronLeft size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    className="vstudio-step-btn"
+                    onClick={() => handleStep(1)}
+                    aria-label="Próximo Reel"
+                  >
+                    <ChevronRight size={17} />
+                  </button>
+                </div>
+              </div>
+
+              <h3 className="vstudio-active-title">{activeReel.title}</h3>
+              <p className="vstudio-active-caption">{activeReel.caption}</p>
+
+              <div className="vstudio-active-footer">
+                <span className="vstudio-active-meta">
+                  <Eye size={14} /> {activeReel.views}
+                  {activeReel.duration ? ` • ${activeReel.duration}` : ''}
+                </span>
+                <a
+                  href={activeReel.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="open-recipe-pill"
+                >
+                  <span>Abrir no Facebook</span>
+                  <ExternalLink size={13} />
+                </a>
+              </div>
+            </div>
+
+            <div className="vstudio-playlist-label">
+              <span>Lista de Reels</span>
+              <small>Clique num vídeo para ver no palco</small>
+            </div>
+
+            <div className="vstudio-track-grid" role="list" aria-label="Lista de Reels">
+              {REELS_SHOWCASE.map((reel, idx) => {
+                const isActive = idx === activeIdx;
+                return (
+                  <button
+                    key={reel.id}
+                    type="button"
+                    role="listitem"
+                    className={`vstudio-track-item ${isActive ? 'is-active' : ''}`}
+                    onClick={() => setActiveIdx(idx)}
+                  >
+                    <div className="vstudio-track-thumb">
+                      <img src={reel.image} alt={reel.title} loading="lazy" decoding="async" />
+                      {isActive && (
+                        <span className="vstudio-eq" aria-hidden="true">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                      )}
+                    </div>
+                    <div className="vstudio-track-info">
+                      <div className="vstudio-track-top">
+                        <span>#{String(idx + 1).padStart(2, '0')}</span>
+                        <small>{reel.tag}</small>
+                      </div>
+                      <strong>{reel.title}</strong>
+                      <span className="vstudio-track-views">{reel.views}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Part 3 — Widescreen Long-Form Episodes Row */}
+        <div className="vstudio-longform vstudio-reveal">
+          <div className="vstudio-longform-head">
+            <span className="timeline-rule" aria-hidden="true" />
+            <div>
+              <span className="timeline-kicker">Vídeos Completos (3–4 min)</span>
+              <h3 className="timeline-heading">Episódios em Destaque</h3>
+            </div>
+            <span className="timeline-rule" aria-hidden="true" />
+          </div>
+
+          <div className="vstudio-longform-grid">
+            {LONG_VIDEOS.map((vid) => (
+              <a
+                key={vid.id}
+                href={vid.url}
+                target="_blank"
+                rel="noreferrer"
+                className="vstudio-ep-card"
+              >
+                <div className="vstudio-ep-media">
+                  <img src={vid.image} alt={vid.title} loading="lazy" decoding="async" />
+                  <span className="vstudio-ep-duration">
+                    <Clock size={12} /> {vid.duration}
+                  </span>
+                  <span className="vstudio-ep-play" aria-hidden="true">
+                    <Play size={17} fill="currentColor" style={{ marginLeft: '2px' }} />
+                  </span>
+                </div>
+                <div className="vstudio-ep-body">
+                  <div className="vstudio-ep-meta">
+                    <span>{vid.platform}</span>
+                    <span>
+                      <Eye size={12} /> {vid.views} · <Heart size={12} /> {vid.reactions}
+                    </span>
+                  </div>
+                  <h4>{vid.title}</h4>
+                  <p>{vid.description}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
