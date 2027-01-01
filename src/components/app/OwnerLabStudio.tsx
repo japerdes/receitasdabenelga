@@ -47,7 +47,6 @@ import {
 import { useMeasuredResults } from '../../utils/analyticsEngine';
 import { toThumb } from '../../utils/media';
 import { extractStepSmartTimer, formatSmartQuantity } from '../../utils/smartKitchen';
-import { LabGrowthStudio } from './LabGrowthStudio';
 
 const LAB_SESSION_KEY = 'benelga_lab_unlocked_v1';
 
@@ -164,8 +163,9 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
-  const [labSection, setLabSection] = useState<'recipes' | 'growth'>('recipes');
   const growthMetrics = useMeasuredResults(true);
+  const [adsDraft, setAdsDraft] = useState(() => ({ ...siteSettings.ads }));
+  const [adsMsg, setAdsMsg] = useState('');
 
   // PIN Lock Gate
   const [unlocked, setUnlocked] = useState(() => {
@@ -504,38 +504,6 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
         </div>
       </header>
 
-      {/* Primary Laboratory Section Switcher */}
-      <div className="lab-section-tabs" role="tablist" aria-label="Secções do Laboratório">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={labSection === 'recipes'}
-          className={`lab-section-tab ${labSection === 'recipes' ? 'is-active' : ''}`}
-          onClick={() => setLabSection('recipes')}
-        >
-          <FlaskConical size={15} />
-          <span>Receitas &amp; Simulador</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={labSection === 'growth'}
-          className={`lab-section-tab ${labSection === 'growth' ? 'is-active' : ''}`}
-          onClick={() => setLabSection('growth')}
-        >
-          <Sparkles size={15} />
-          <span>Marca, SEO &amp; Ads</span>
-          <span className="lab-section-badge">{growthMetrics.thisWeekContacts}</span>
-        </button>
-      </div>
-
-      {labSection === 'growth' ? (
-        <LabGrowthStudio
-          siteSettings={siteSettings}
-          onPublishSiteSettings={onPublishSiteSettings}
-        />
-      ) : (
-        <>
       {/* Mobile Pane Switcher */}
       <div className="lab-mobile-tabs">
         {(
@@ -1664,6 +1632,97 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
                 </div>
               </div>
 
+              <div style={{ borderTop: '1px dashed var(--kapp-border)', paddingTop: '0.65rem' }}>
+                <strong style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: '0.86rem', marginBottom: '0.35rem' }}>
+                  Anúncios &amp; Analytics (Opcional)
+                </strong>
+                <div className="kapp-field" style={{ marginBottom: '0.4rem' }}>
+                  <label htmlFor="lab-meta-px">Meta Pixel ID</label>
+                  <input
+                    id="lab-meta-px"
+                    type="text"
+                    placeholder="Ex: 123456789012345"
+                    value={adsDraft.metaPixelId}
+                    onChange={(e) => setAdsDraft((p) => ({ ...p, metaPixelId: e.target.value }))}
+                  />
+                </div>
+                <div className="kapp-field" style={{ marginBottom: '0.4rem' }}>
+                  <label htmlFor="lab-ga4-id">Google Analytics 4 (G-...)</label>
+                  <input
+                    id="lab-ga4-id"
+                    type="text"
+                    placeholder="Ex: G-XXXXXXXXXX"
+                    value={adsDraft.ga4Id}
+                    onChange={(e) => setAdsDraft((p) => ({ ...p, ga4Id: e.target.value }))}
+                  />
+                </div>
+                <div className="kapp-field" style={{ marginBottom: '0.4rem' }}>
+                  <label htmlFor="lab-gads-id">Google Ads (AW-...)</label>
+                  <input
+                    id="lab-gads-id"
+                    type="text"
+                    placeholder="AW-123456789"
+                    value={adsDraft.googleAdsId}
+                    onChange={(e) => setAdsDraft((p) => ({ ...p, googleAdsId: e.target.value }))}
+                  />
+                </div>
+                <div className="kapp-field" style={{ marginBottom: '0.45rem' }}>
+                  <label htmlFor="lab-gads-lbl">Label de Conversão</label>
+                  <input
+                    id="lab-gads-lbl"
+                    type="text"
+                    placeholder="AbC123..."
+                    value={adsDraft.googleAdsConversionLabel}
+                    onChange={(e) =>
+                      setAdsDraft((p) => ({ ...p, googleAdsConversionLabel: e.target.value }))
+                    }
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="kapp-chip"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                  onClick={async () => {
+                    const res = await onPublishSiteSettings({
+                      ...siteSettings,
+                      ads: {
+                        metaPixelId: adsDraft.metaPixelId.trim(),
+                        ga4Id: adsDraft.ga4Id.trim().toUpperCase(),
+                        googleAdsId: adsDraft.googleAdsId.trim().toUpperCase(),
+                        googleAdsConversionLabel: adsDraft.googleAdsConversionLabel.trim(),
+                      },
+                    });
+                    setAdsMsg(res.ok ? 'IDs guardados com sucesso!' : res.message);
+                  }}
+                >
+                  Guardar IDs no Site
+                </button>
+                {adsMsg && (
+                  <small style={{ display: 'block', marginTop: '0.3rem', fontSize: '0.72rem', color: 'var(--kapp-ink-soft)' }}>
+                    {adsMsg}
+                  </small>
+                )}
+              </div>
+
+              <div style={{ borderTop: '1px dashed var(--kapp-border)', paddingTop: '0.65rem' }}>
+                <strong style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: '0.86rem', marginBottom: '0.25rem' }}>
+                  Contactos Medidos (Esta Semana)
+                </strong>
+                <small style={{ display: 'block', fontSize: '0.74rem', color: 'var(--kapp-ink-soft)', lineHeight: 1.4, marginBottom: '0.45rem' }}>
+                  Esta semana: <strong>{growthMetrics.thisWeekContacts}</strong>{' '}
+                  {growthMetrics.thisWeekContacts === 1 ? 'contacto' : 'contactos'} (WhatsApp:{' '}
+                  {growthMetrics.byChannel.whatsapp} · Form: {growthMetrics.byChannel.form} ·
+                  Outros:{' '}
+                  {growthMetrics.byChannel.facebook +
+                    growthMetrics.byChannel.youtube +
+                    growthMetrics.byChannel.email}
+                  )
+                </small>
+                <button type="button" className="kapp-chip" onClick={growthMetrics.exportCsv}>
+                  <Download size={13} /> Exportar CSV
+                </button>
+              </div>
+
               <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                 <button type="button" className="kapp-chip" onClick={onExportJson}>
                   <Download size={13} /> Exportar JSON
@@ -1693,8 +1752,6 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
           )}
         </aside>
       </div>
-        </>
-      )}
     </div>
   );
 };

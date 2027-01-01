@@ -1242,6 +1242,34 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
 
               <div className="rmodal-authentic-actions">
                 <a
+                  href={
+                    whatsapp
+                      ? buildWhatsAppUrl(whatsapp, 'recipe', { recipeTitle: recipe.title })
+                      : `${PAGE_INFO.whatsappUrl}?text=${encodeURIComponent(
+                          `Olá Cláudia! Estava a ver a publicação «${recipe.title}» no site Receitas da Benelga e queria tirar uma dúvida.`
+                        )}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-secondary"
+                  style={{
+                    background: '#e6f6ec',
+                    borderColor: 'rgba(31, 139, 76, 0.35)',
+                    color: '#176c3a',
+                  }}
+                  onClick={() =>
+                    trackLeadConversion({
+                      channel: 'whatsapp',
+                      intent: 'recipe_modal_post',
+                      recipeId: recipe.id,
+                      recipeTitle: recipe.title,
+                    })
+                  }
+                >
+                  <MessageCircle size={15} />
+                  <span>Perguntar no WhatsApp</span>
+                </a>
+                <a
                   href={recipe.reelUrl ?? recipe.facebookUrl}
                   target="_blank"
                   rel="noreferrer"

@@ -497,6 +497,27 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
                 </p>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                  {whatsapp && (
+                    <a
+                      href={buildWhatsAppUrl(whatsapp, 'recipe', {
+                        recipeTitle: playerRecipe.title,
+                      })}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="kapp-btn-mint"
+                      onClick={() =>
+                        trackLeadConversion({
+                          channel: 'whatsapp',
+                          intent: 'app_post_player',
+                          recipeId: playerRecipe.id,
+                          recipeTitle: playerRecipe.title,
+                        })
+                      }
+                    >
+                      <MessageCircle size={15} />
+                      <span>Dúvida no WhatsApp</span>
+                    </a>
+                  )}
                   <a
                     href={playerRecipe.reelUrl ?? playerRecipe.facebookUrl}
                     target="_blank"

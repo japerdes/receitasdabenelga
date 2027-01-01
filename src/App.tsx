@@ -11,7 +11,6 @@ import { PhotoArchiveGallery } from './components/PhotoArchiveGallery';
 import { ReelsVideoSection } from './components/ReelsVideoSection';
 import { FooterContact } from './components/FooterContact';
 import { RecaptchaProvider } from './components/RecaptchaProvider';
-import { WhatsAppQuickChat } from './components/WhatsAppQuickChat';
 import { PHOTO_ARCHIVE, Recipe, RecipeCategory } from './data/benelgaData';
 import {
   captureUtmAttribution,
@@ -430,13 +429,6 @@ export default function App() {
         </main>
 
         <FooterContact whatsapp={live.siteSettings.whatsapp} />
-
-        <WhatsAppQuickChat
-          brand={live.siteSettings.brand}
-          whatsapp={live.siteSettings.whatsapp}
-          activeRecipe={selectedRecipe}
-          hidden={Boolean(selectedRecipe) || lightboxIndex !== null}
-        />
 
         {selectedRecipe && (
           <Suspense fallback={null}>
