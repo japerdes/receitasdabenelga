@@ -11,9 +11,14 @@ import { PhotoArchiveGallery } from './components/PhotoArchiveGallery';
 import { ReelsVideoSection } from './components/ReelsVideoSection';
 import { FooterContact } from './components/FooterContact';
 import { RecaptchaProvider } from './components/RecaptchaProvider';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
+import { LegalPrivacyModal } from './components/LegalPrivacyModal';
 import { PHOTO_ARCHIVE, Recipe, RecipeCategory } from './data/benelgaData';
 import {
   captureUtmAttribution,
+  CookieConsentChoice,
+  initGoogleConsentMode,
+  saveCookieConsent,
   syncMarketingPixels,
   trackPageView,
   trackRecipeSave,
@@ -61,6 +66,21 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [progressTick, setProgressTick] = useState(0);
+  const [privacyOpen, setPrivacyOpen] = useState(() => {
+    const h = (window.location.hash || '').toLowerCase();
+    const p = new URLSearchParams(window.location.search);
+    return h === '#privacidade' || p.get('privacidade') === '1';
+  });
+  const [cookieChoice, setCookieChoice] = useState<CookieConsentChoice | null>(() =>
+    initGoogleConsentMode()
+  );
+  const [cookieBannerForced, setCookieBannerForced] = useState(false);
+
+  const handleChooseCookies = useCallback((choice: CookieConsentChoice) => {
+    saveCookieConsent(choice);
+    setCookieChoice(choice);
+    setCookieBannerForced(false);
+  }, []);
 
   // Sync hash changes (#app, #laboratorio, #site / blog sections)
   useEffect(() => {
@@ -428,7 +448,23 @@ export default function App() {
           <ReelsVideoSection />
         </main>
 
-        <FooterContact whatsapp={live.siteSettings.whatsapp} />
+        <FooterContact
+          whatsapp={live.siteSettings.whatsapp}
+          onOpenPrivacy={() => setPrivacyOpen(true)}
+          onManageCookies={() => setCookieBannerForced(true)}
+        />
+
+        <CookieConsentBanner
+          visible={cookieChoice === null || cookieBannerForced}
+          onChoose={handleChooseCookies}
+          onOpenPrivacy={() => setPrivacyOpen(true)}
+        />
+
+        <LegalPrivacyModal
+          open={privacyOpen}
+          onClose={() => setPrivacyOpen(false)}
+          onManageCookies={() => setCookieBannerForced(true)}
+        />
 
         {selectedRecipe && (
           <Suspense fallback={null}>

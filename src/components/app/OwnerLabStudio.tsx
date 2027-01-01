@@ -1678,6 +1678,18 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
                     }
                   />
                 </div>
+                <div className="kapp-field" style={{ marginBottom: '0.45rem' }}>
+                  <label htmlFor="lab-adsense-id">Google AdSense (ca-pub-...)</label>
+                  <input
+                    id="lab-adsense-id"
+                    type="text"
+                    placeholder="ca-pub-0000000000000000"
+                    value={adsDraft.adsenseClientId ?? ''}
+                    onChange={(e) =>
+                      setAdsDraft((p) => ({ ...p, adsenseClientId: e.target.value }))
+                    }
+                  />
+                </div>
                 <button
                   type="button"
                   className="kapp-chip"
@@ -1690,6 +1702,7 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
                         ga4Id: adsDraft.ga4Id.trim().toUpperCase(),
                         googleAdsId: adsDraft.googleAdsId.trim().toUpperCase(),
                         googleAdsConversionLabel: adsDraft.googleAdsConversionLabel.trim(),
+                        adsenseClientId: (adsDraft.adsenseClientId ?? '').trim(),
                       },
                     });
                     setAdsMsg(res.ok ? 'IDs guardados com sucesso!' : res.message);

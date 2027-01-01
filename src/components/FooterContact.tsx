@@ -83,9 +83,15 @@ const COOLDOWN_MS = 15000;
 
 interface FooterContactProps {
   whatsapp?: SiteWhatsAppSettings;
+  onOpenPrivacy?: () => void;
+  onManageCookies?: () => void;
 }
 
-export const FooterContact: React.FC<FooterContactProps> = ({ whatsapp }) => {
+export const FooterContact: React.FC<FooterContactProps> = ({
+  whatsapp,
+  onOpenPrivacy,
+  onManageCookies,
+}) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const { isReady, requestToken } = useRecaptcha();
   const [name, setName] = useState('');
@@ -541,6 +547,27 @@ export const FooterContact: React.FC<FooterContactProps> = ({ whatsapp }) => {
             a {PAGE_INFO.founded}.
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <a
+              href="./privacidade.html"
+              className="footer-link-btn"
+              onClick={(e) => {
+                if (onOpenPrivacy) {
+                  e.preventDefault();
+                  onOpenPrivacy();
+                }
+              }}
+            >
+              Privacidade &amp; Cookies
+            </a>
+            {onManageCookies && (
+              <button
+                type="button"
+                className="footer-link-btn"
+                onClick={onManageCookies}
+              >
+                Gerir Cookies
+              </button>
+            )}
             <span className="footer-shield-pill">
               <ShieldCheck size={13} /> Proteção reCAPTCHA
             </span>

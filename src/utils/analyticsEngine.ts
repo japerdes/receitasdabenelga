@@ -3,9 +3,13 @@ import type { SiteAdsSettings } from './catalogStore';
 
 export const UTM_STORAGE_KEY = 'benelga_utm_attribution_v1';
 export const METRICS_LEDGER_KEY = 'benelga_metrics_ledger_v1';
+export const COOKIE_CONSENT_KEY = 'benelga_cookie_consent_v1';
 const METRICS_BC_NAME = 'benelga_metrics_sync_v1';
 const METRICS_EVENT_NAME = 'benelga-metrics-updated';
+const CONSENT_EVENT_NAME = 'benelga-consent-updated';
 const MAX_LEDGER_EVENTS = 1500;
+
+export type CookieConsentChoice = 'granted' | 'essential';
 
 export type MetricChannel = 'whatsapp' | 'form' | 'email' | 'facebook' | 'youtube';
 export type MetricKind = 'contact' | 'recipe_view' | 'recipe_save' | 'search' | 'share';
@@ -67,9 +71,11 @@ declare global {
 const META_PIXEL_RE = /^\d{10,20}$/;
 const GA4_ID_RE = /^G-[A-Z0-9]{5,18}$/i;
 const GADS_ID_RE = /^AW-\d{5,18}$/i;
+const ADSENSE_ID_RE = /^ca-pub-\d{10,22}$/i;
 
 let injectedMetaPixelId: string | null = null;
 let injectedGtagScript = false;
+let injectedAdSenseClientId: string | null = null;
 let configuredGa4Id: string | null = null;
 let configuredGadsId: string | null = null;
 let activeAdsRuntime: {
@@ -202,7 +208,66 @@ export function getCurrentAttribution(): UtmAttribution | null {
   return readStorage<UtmAttribution>(UTM_STORAGE_KEY);
 }
 
-// ---------------- Dynamic Pixel / gtag Loader ----------------
+// ---------------- Google Consent Mode v2 (EU / RGPD) ----------------
+
+export function getStoredCookieConsent(): CookieConsentChoice | null {
+  try {
+    const raw = localStorage.getItem(COOKIE_CONSENT_KEY);
+    return raw === 'granted' || raw === 'essential' ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function ensureGtagShim(): void {
+  if (typeof window === 'undefined') return;
+  window.dataLayer = window.dataLayer || [];
+  if (!window.gtag) {
+    window.gtag = function gtag(...args: unknown[]) {
+      window.dataLayer?.push(args);
+    };
+  }
+}
+
+export function initGoogleConsentMode(): CookieConsentChoice | null {
+  if (typeof window === 'undefined') return null;
+  ensureGtagShim();
+  const choice = getStoredCookieConsent();
+  const granted = choice === 'granted';
+  window.gtag?.('consent', 'default', {
+    ad_storage: granted ? 'granted' : 'denied',
+    ad_user_data: granted ? 'granted' : 'denied',
+    ad_personalization: granted ? 'granted' : 'denied',
+    analytics_storage: granted ? 'granted' : 'denied',
+    functionality_storage: 'granted',
+    security_storage: 'granted',
+    wait_for_update: 500,
+  });
+  return choice;
+}
+
+export function saveCookieConsent(choice: CookieConsentChoice): void {
+  try {
+    localStorage.setItem(COOKIE_CONSENT_KEY, choice);
+  } catch {
+    // ignore storage errors
+  }
+  ensureGtagShim();
+  const granted = choice === 'granted';
+  window.gtag?.('consent', 'update', {
+    ad_storage: granted ? 'granted' : 'denied',
+    ad_user_data: granted ? 'granted' : 'denied',
+    ad_personalization: granted ? 'granted' : 'denied',
+    analytics_storage: granted ? 'granted' : 'denied',
+  });
+  try {
+    window.dispatchEvent(new CustomEvent(CONSENT_EVENT_NAME, { detail: choice }));
+  } catch {
+    // ignore
+  }
+}
+
+// ---------------- Dynamic Pixel / gtag / AdSense Loader ----------------
 
 function resolveAdsIds(ads: SiteAdsSettings) {
   const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
@@ -214,12 +279,14 @@ function resolveAdsIds(ads: SiteAdsSettings) {
     env.VITE_GOOGLE_ADS_LABEL ||
     ''
   ).trim();
+  const adsenseClientId = (ads.adsenseClientId || env.VITE_ADSENSE_CLIENT_ID || '').trim();
 
   return {
     metaPixelId: META_PIXEL_RE.test(metaPixelId) ? metaPixelId : '',
     ga4Id: GA4_ID_RE.test(ga4Id) ? ga4Id : '',
     googleAdsId: GADS_ID_RE.test(googleAdsId) ? googleAdsId : '',
     googleAdsConversionLabel,
+    adsenseClientId: ADSENSE_ID_RE.test(adsenseClientId) ? adsenseClientId : '',
   };
 }
 
@@ -290,6 +357,21 @@ export function syncMarketingPixels(ads: SiteAdsSettings): void {
     window.fbq('init', resolved.metaPixelId);
     window.fbq('track', 'PageView');
     injectedMetaPixelId = resolved.metaPixelId;
+  }
+
+  // 3. Google AdSense — ONLY injected when valid ca-pub-... exists & not already in HTML
+  if (
+    resolved.adsenseClientId &&
+    injectedAdSenseClientId !== resolved.adsenseClientId &&
+    !document.querySelector('script[src*="adsbygoogle.js"]')
+  ) {
+    const adScript = document.createElement('script');
+    adScript.async = true;
+    adScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(resolved.adsenseClientId)}`;
+    adScript.crossOrigin = 'anonymous';
+    adScript.dataset.benelgaAdsense = '1';
+    document.head.appendChild(adScript);
+    injectedAdSenseClientId = resolved.adsenseClientId;
   }
 }
 
