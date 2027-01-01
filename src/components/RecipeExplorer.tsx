@@ -4,23 +4,21 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
   BookOpen,
-  Clock,
+  Calendar,
+  Film,
   Heart,
   Images,
   Search,
   Shuffle,
   Sparkles,
-  Timer,
   Users,
   X,
-  Zap,
 } from 'lucide-react';
 import { CATEGORY_OPTIONS, Recipe, RecipeCategory } from '../data/benelgaData';
 import { toThumb } from '../utils/media';
 import {
   getRecipeCompletionInfo,
   loadAllProgress,
-  parsePrepMinutes,
 } from '../utils/smartKitchen';
 
 interface RecipeExplorerProps {
@@ -46,13 +44,13 @@ const CATEGORY_LABELS: Record<Recipe['category'], string> = {
 };
 
 const CATEGORY_THUMBS: Record<RecipeCategory, string> = {
-  todas: 'images/benelga/claudia-hero-editorial.webp',
-  escritas: 'images/benelga/rabanadas-editorial.webp',
-  angola: 'images/benelga/dourada-banana-editorial.webp',
-  peixe: 'images/benelga/polvo-editorial.webp',
-  carnes: 'images/benelga/asas-frango-editorial.webp',
-  petiscos: 'images/benelga/tabua-petiscos-editorial.webp',
-  doces: 'images/benelga/smoothie-reel-editorial.webp',
+  todas: 'images/benelga/tempero-caseiro.webp',
+  escritas: 'images/benelga/rabanadas-1.webp',
+  angola: 'images/benelga/dourada-banana-2.webp',
+  peixe: 'images/benelga/polvo-batata.webp',
+  carnes: 'images/benelga/asas-frango-1.webp',
+  petiscos: 'images/benelga/gallery-nov24.webp',
+  doces: 'images/benelga/video-dec10.webp',
 };
 
 interface CulinaryCatalog {
@@ -115,9 +113,9 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
   progressTick = 0,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const [quickFastOnly, setQuickFastOnly] = useState(false);
-  const [quickSimpleOnly, setQuickSimpleOnly] = useState(false);
-  const [sortByFastest, setSortByFastest] = useState(false);
+  const [onlyWritten, setOnlyWritten] = useState(false);
+  const [onlyWithVideo, setOnlyWithVideo] = useState(false);
+  const [onlyMultiPhoto, setOnlyMultiPhoto] = useState(false);
   const [spotlightIdx, setSpotlightIdx] = useState(1);
 
   const progressMap = useMemo(() => {
@@ -184,17 +182,16 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
         return false;
       }
 
-      if (quickFastOnly && parsePrepMinutes(r.prepTime) > 25) return false;
-      if (quickSimpleOnly) {
-        const totalIng = r.ingredientGroups.reduce((sum, g) => sum + g.items.length, 0);
-        if (totalIng > 6) return false;
-      }
+      if (onlyWritten && r.format !== 'escrita') return false;
+      if (onlyWithVideo && !(Boolean(r.reelUrl) || r.format === 'video-reel')) return false;
+      if (onlyMultiPhoto && r.images.length <= 1) return false;
 
       if (!q) return true;
       const haystack = [
         r.title,
         r.subtitle,
         r.intro,
+        r.verbatimQuote ?? '',
         r.hashtags.join(' '),
         ...r.ingredientGroups.flatMap((g) => g.items.map((i) => i.item)),
       ]
@@ -203,11 +200,6 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
       return haystack.includes(q);
     });
 
-    if (sortByFastest) {
-      return [...list].sort(
-        (a, b) => parsePrepMinutes(a.prepTime) - parsePrepMinutes(b.prepTime)
-      );
-    }
     return list;
   }, [
     recipes,
@@ -215,18 +207,18 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
     searchQuery,
     showSavedOnly,
     savedIds,
-    quickFastOnly,
-    quickSimpleOnly,
-    sortByFastest,
+    onlyWritten,
+    onlyWithVideo,
+    onlyMultiPhoto,
   ]);
 
   const isFiltered =
     activeCategory !== 'todas' ||
     showSavedOnly ||
     searchQuery.trim().length > 0 ||
-    quickFastOnly ||
-    quickSimpleOnly ||
-    sortByFastest;
+    onlyWritten ||
+    onlyWithVideo ||
+    onlyMultiPhoto;
   const isCatalogView = !isFiltered;
 
   const activeFilterLabel = useMemo(() => {
@@ -235,18 +227,18 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
       return CATEGORY_OPTIONS.find((c) => c.id === activeCategory)?.label ?? 'Catálogo';
     }
     if (searchQuery.trim().length > 0) return `Pesquisa: “${searchQuery.trim()}”`;
-    if (quickFastOnly) return 'Rápidas ≤ 25 min';
-    if (quickSimpleOnly) return 'Poucos Ingredientes';
-    if (sortByFastest) return 'Ordenado por Menor Tempo';
+    if (onlyWritten) return 'Receitas Escritas';
+    if (onlyWithVideo) return 'Com Vídeo / Reel';
+    if (onlyMultiPhoto) return 'Várias Fotos Originais';
     return 'Todos os Catálogos';
-  }, [showSavedOnly, activeCategory, searchQuery, quickFastOnly, quickSimpleOnly, sortByFastest]);
+  }, [showSavedOnly, activeCategory, searchQuery, onlyWritten, onlyWithVideo, onlyMultiPhoto]);
 
   const handleResetFilters = () => {
     onSearchChange('');
     onCategoryChange('todas');
-    setQuickFastOnly(false);
-    setQuickSimpleOnly(false);
-    setSortByFastest(false);
+    setOnlyWritten(false);
+    setOnlyWithVideo(false);
+    setOnlyMultiPhoto(false);
     if (showSavedOnly) onToggleSavedOnly();
   };
 
@@ -392,7 +384,7 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
       mm.revert();
       ctx.revert();
     };
-  }, [activeCategory, showSavedOnly, quickFastOnly, quickSimpleOnly, sortByFastest, searchQuery]);
+  }, [activeCategory, showSavedOnly, onlyWritten, onlyWithVideo, onlyMultiPhoto, searchQuery]);
 
   const renderRecipeGrid = (items: Recipe[]) => {
     const hasLeadCard = items.length % 3 === 1;
@@ -408,6 +400,13 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
             (sum, g) => sum + g.items.length,
             0
           );
+          const isWritten = recipe.format === 'escrita';
+          const badgeText =
+            recipe.format === 'escrita'
+              ? 'Receita Escrita'
+              : recipe.format === 'video-reel'
+                ? 'Vídeo & Reel'
+                : 'Foto Original';
           const totalSteps = recipe.stepGroups.reduce((sum, g) => sum + g.steps.length, 0);
           const progInfo = getRecipeCompletionInfo(recipe, progressMap[recipe.id]);
 
@@ -428,14 +427,10 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                   <div className="recipe-media-vignette" aria-hidden="true" />
                   <div className="recipe-badge-row">
                     <span
-                      className={`badge ${
-                        recipe.format === 'escrita' ? 'badge-written' : 'badge-special'
-                      }`}
+                      className={`badge ${isWritten ? 'badge-written' : 'badge-special'}`}
                     >
                       <span className="badge-dot" aria-hidden="true" />
-                      <span>
-                        {recipe.format === 'escrita' ? 'Receita Escrita' : 'Especial da Cozinha'}
-                      </span>
+                      <span>{badgeText}</span>
                     </span>
                     {recipe.images.length > 1 && (
                       <span className="badge badge-photos">
@@ -463,14 +458,20 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
 
                   <div className="recipe-media-plaque">
                     <Sparkles size={11} aria-hidden="true" />
-                    <span>{recipe.difficulty}</span>
-                    <span className="recipe-plaque-dot" aria-hidden="true">
-                      •
-                    </span>
-                    <span>{totalIngredients} ingr.</span>
+                    {isWritten ? (
+                      <>
+                        <span>{totalIngredients} ingr.</span>
+                        <span className="recipe-plaque-dot" aria-hidden="true">
+                          •
+                        </span>
+                        <span>{totalSteps} passos</span>
+                      </>
+                    ) : (
+                      <span>{recipe.views ?? recipe.datePosted}</span>
+                    )}
                   </div>
 
-                  {progInfo.pct > 0 && (
+                  {isWritten && progInfo.pct > 0 && (
                     <span
                       className={`recipe-smart-status ${progInfo.pct === 100 ? 'is-done' : ''}`}
                     >
@@ -502,25 +503,48 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                         “{recipe.verbatimQuote}”
                       </blockquote>
                     )}
-                    <div className="recipe-lead-specs" aria-label="Resumo rápido da receita">
-                      <div className="recipe-lead-spec">
-                        <span>Tempo</span>
-                        <strong>{recipe.prepTime}</strong>
-                      </div>
-                      <div className="recipe-lead-spec">
-                        <span>Rendimento</span>
-                        <strong>
-                          {recipe.servingsBase} {recipe.servingsLabel}
-                        </strong>
-                      </div>
-                      <div className="recipe-lead-spec">
-                        <span>Ingredientes</span>
-                        <strong>{totalIngredients} itens</strong>
-                      </div>
-                      <div className="recipe-lead-spec">
-                        <span>Preparo</span>
-                        <strong>{totalSteps} passos</strong>
-                      </div>
+                    <div className="recipe-lead-specs" aria-label="Resumo da publicação original">
+                      {isWritten ? (
+                        <>
+                          <div className="recipe-lead-spec">
+                            <span>Formato</span>
+                            <strong>Receita Escrita</strong>
+                          </div>
+                          <div className="recipe-lead-spec">
+                            <span>Base Original</span>
+                            <strong>
+                              {recipe.servingsBase} {recipe.servingsLabel}
+                            </strong>
+                          </div>
+                          <div className="recipe-lead-spec">
+                            <span>Ingredientes</span>
+                            <strong>{totalIngredients} itens</strong>
+                          </div>
+                          <div className="recipe-lead-spec">
+                            <span>Preparo</span>
+                            <strong>{totalSteps} passos</strong>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="recipe-lead-spec">
+                            <span>Formato</span>
+                            <strong>{recipe.formatLabel}</strong>
+                          </div>
+                          <div className="recipe-lead-spec">
+                            <span>Publicação</span>
+                            <strong>{recipe.datePosted}</strong>
+                          </div>
+                          <div className="recipe-lead-spec">
+                            <span>Registo</span>
+                            <strong>{recipe.views ?? 'Álbum Oficial'}</strong>
+                          </div>
+                          <div className="recipe-lead-spec">
+                            <span>Página</span>
+                            <strong>@receitasdabenelga</strong>
+                          </div>
+                        </>
+                      )}
                     </div>
                     <div className="recipe-lead-actions">
                       <button
@@ -528,7 +552,9 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                         className="lead-primary-cta"
                         onClick={() => onSelectRecipe(recipe)}
                       >
-                        <span>Abrir em Modo Cozinha</span>
+                        <span>
+                          {isWritten ? 'Abrir em Modo Cozinha' : 'Ver Publicação Original'}
+                        </span>
                         <ArrowRight size={15} />
                       </button>
                       <button
@@ -546,19 +572,34 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
 
                 <div className="recipe-card-footer">
                   <div className="recipe-card-stats">
-                    <span className="recipe-card-stat">
-                      <Clock size={13} /> {recipe.prepTime}
-                    </span>
-                    <span className="recipe-card-stat">
-                      <Users size={13} /> {recipe.servingsBase} {recipe.servingsLabel}
-                    </span>
+                    {isWritten ? (
+                      <>
+                        <span className="recipe-card-stat">
+                          <BookOpen size={13} /> {totalIngredients} ingr.
+                        </span>
+                        <span className="recipe-card-stat">
+                          <Users size={13} /> {totalSteps} passos
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="recipe-card-stat">
+                          <Calendar size={13} /> {recipe.datePosted}
+                        </span>
+                        <span className="recipe-card-stat">
+                          <Film size={13} /> {recipe.views ?? 'Original Facebook'}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <button
                     type="button"
                     className="open-recipe-pill"
                     onClick={() => onSelectRecipe(recipe)}
                   >
-                    <span>{isLead ? 'Modo Cozinha' : 'Ver receita'}</span>
+                    <span>
+                      {isWritten ? (isLead ? 'Modo Cozinha' : 'Ver receita') : 'Ver publicação'}
+                    </span>
                     <ArrowRight size={14} />
                   </button>
                 </div>
@@ -623,7 +664,7 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                   <div className="explorer-spot-eyebrow">
                     <span className="explorer-spot-dot" aria-hidden="true" />
                     <span>Sugestão da Cozinha</span>
-                    <span className="explorer-spot-time">{spotlightRecipe.prepTime}</span>
+                    <span className="explorer-spot-time">{spotlightRecipe.datePosted}</span>
                   </div>
                   <button
                     type="button"
@@ -634,8 +675,10 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
                     {spotlightRecipe.shortTitle}
                   </button>
                   <span className="explorer-spot-sub">
-                    {CATEGORY_LABELS[spotlightRecipe.category]} • {spotlightRecipe.difficulty} •{' '}
-                    {spotIngCount} ingr.
+                    {CATEGORY_LABELS[spotlightRecipe.category]} •{' '}
+                    {spotlightRecipe.format === 'escrita'
+                      ? `${spotIngCount} ingredientes`
+                      : (spotlightRecipe.views ?? spotlightRecipe.formatLabel)}
                   </span>
                 </div>
 
@@ -765,33 +808,33 @@ export const RecipeExplorer: React.FC<RecipeExplorerProps> = ({
             </div>
 
             <div className="explorer-toolbar-actions">
-              <div className="explorer-smart-capsule" role="group" aria-label="Filtros inteligentes">
+              <div className="explorer-smart-capsule" role="group" aria-label="Filtros por formato original">
                 <button
                   type="button"
-                  className={`smart-seg-btn ${quickFastOnly ? 'active' : ''}`}
-                  aria-pressed={quickFastOnly}
-                  onClick={() => setQuickFastOnly((v) => !v)}
+                  className={`smart-seg-btn ${onlyWritten ? 'active' : ''}`}
+                  aria-pressed={onlyWritten}
+                  onClick={() => setOnlyWritten((v) => !v)}
                 >
-                  <Zap size={13} />
-                  <span>≤ 25 min</span>
+                  <BookOpen size={13} />
+                  <span>Escritas ({writtenCount})</span>
                 </button>
                 <button
                   type="button"
-                  className={`smart-seg-btn ${quickSimpleOnly ? 'active' : ''}`}
-                  aria-pressed={quickSimpleOnly}
-                  onClick={() => setQuickSimpleOnly((v) => !v)}
+                  className={`smart-seg-btn ${onlyWithVideo ? 'active' : ''}`}
+                  aria-pressed={onlyWithVideo}
+                  onClick={() => setOnlyWithVideo((v) => !v)}
                 >
-                  <Sparkles size={13} />
-                  <span>≤ 6 ingr.</span>
+                  <Film size={13} />
+                  <span>Com Vídeo</span>
                 </button>
                 <button
                   type="button"
-                  className={`smart-seg-btn ${sortByFastest ? 'active' : ''}`}
-                  aria-pressed={sortByFastest}
-                  onClick={() => setSortByFastest((v) => !v)}
+                  className={`smart-seg-btn ${onlyMultiPhoto ? 'active' : ''}`}
+                  aria-pressed={onlyMultiPhoto}
+                  onClick={() => setOnlyMultiPhoto((v) => !v)}
                 >
-                  <Timer size={13} />
-                  <span>Mais rápidas</span>
+                  <Images size={13} />
+                  <span>Várias Fotos</span>
                 </button>
               </div>
 

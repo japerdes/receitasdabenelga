@@ -3,9 +3,9 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
+  Calendar,
   ChevronLeft,
   ChevronRight,
-  Clock,
   MoveHorizontal,
   Sparkles,
   Users,
@@ -357,7 +357,7 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
                 {activeRecipe.shortTitle}
               </button>
               <span className="showcase-console-sub">
-                {CATEGORY_LABELS[activeRecipe.category]} • {activeRecipe.prepTime}
+                {CATEGORY_LABELS[activeRecipe.category]} • {activeRecipe.datePosted}
               </span>
             </div>
 
@@ -428,6 +428,8 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
               (sum, g) => sum + g.items.length,
               0
             );
+            const totalSteps = recipe.stepGroups.reduce((sum, g) => sum + g.steps.length, 0);
+            const isWritten = recipe.format === 'escrita';
             const isActive = idx === activeIndex;
 
             return (
@@ -460,11 +462,17 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
 
                     <div className="showcase-media-plaque">
                       <Sparkles size={11} aria-hidden="true" />
-                      <span>{recipe.difficulty}</span>
-                      <span className="showcase-plaque-dot" aria-hidden="true">
-                        •
-                      </span>
-                      <span>{totalIngredients} ingr.</span>
+                      {isWritten ? (
+                        <>
+                          <span>{totalIngredients} ingr.</span>
+                          <span className="showcase-plaque-dot" aria-hidden="true">
+                            •
+                          </span>
+                          <span>{totalSteps} passos</span>
+                        </>
+                      ) : (
+                        <span>{recipe.views ?? recipe.datePosted}</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -476,9 +484,7 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
 
                   <div className="showcase-body-top">
                     <div className="showcase-tag-row">
-                      <span className="showcase-tag">
-                        {recipe.format === 'escrita' ? 'Receita Escrita' : 'Especial da Casa'}
-                      </span>
+                      <span className="showcase-tag">{recipe.formatLabel}</span>
                       <span className="showcase-cat-pill">{CATEGORY_LABELS[recipe.category]}</span>
                     </div>
 
@@ -498,10 +504,13 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
                   <div className="showcase-card-footer">
                     <div className="showcase-meta">
                       <span>
-                        <Clock size={14} /> {recipe.prepTime}
+                        <Calendar size={14} /> {recipe.datePosted}
                       </span>
                       <span>
-                        <Users size={14} /> {recipe.servingsBase} {recipe.servingsLabel}
+                        <Users size={14} />{' '}
+                        {isWritten && recipe.servingsBase
+                          ? `${recipe.servingsBase} ${recipe.servingsLabel}`
+                          : (recipe.views ?? '@receitasdabenelga')}
                       </span>
                     </div>
                     <button
@@ -509,7 +518,7 @@ export const SignatureHorizontalShowcase: React.FC<SignatureHorizontalShowcasePr
                       className="showcase-open-btn"
                       onClick={() => onSelectRecipe(recipe)}
                     >
-                      <span>Abrir Receita</span>
+                      <span>{isWritten ? 'Abrir Receita' : 'Ver Publicação'}</span>
                       <ArrowRight size={15} className="showcase-open-arrow" />
                     </button>
                   </div>

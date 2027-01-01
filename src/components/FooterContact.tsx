@@ -331,8 +331,8 @@ export const FooterContact: React.FC = () => {
 
             <div className="postcard-photo-wrap">
               <img
-                src="images/benelga/claudia-hero-editorial.webp"
-                alt="Cláudia Marinela sorrindo na sua cozinha luminosa"
+                src="images/benelga/claudia-natal.webp"
+                alt="Retrato original de Cláudia Marinela com uma travessa de espetadinhas"
                 className="postcard-photo-card"
                 loading="lazy"
                 decoding="async"
@@ -350,7 +350,7 @@ export const FooterContact: React.FC = () => {
             </div>
 
             <blockquote className="postcard-quote script-note">
-              “Façam em casa, experimentem, e contem-me tudo!”
+              “Façam em casa, experimentem, e não se esqueçam de me contar o que acharam nos comentários!”
             </blockquote>
 
             <div className="postcard-trust">

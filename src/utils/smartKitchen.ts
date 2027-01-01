@@ -16,14 +16,6 @@ export interface SmartQuantity {
 export interface SmartTimerSuggestion {
   seconds: number;
   label: string;
-  isSuggested: boolean;
-}
-
-export interface ChefInsights {
-  scaleNote: string | null;
-  techniqueTip: string;
-  pairing: string;
-  substitutions: Array<{ from: string; to: string }>;
 }
 
 const FRACTION_TABLE: Array<[number, string]> = [
@@ -99,58 +91,37 @@ export function formatSmartQuantity(
   };
 }
 
-export function parsePrepMinutes(prepTime: string): number {
-  const match = prepTime.match(/(\d+)/);
-  return match ? Number(match[1]) : 30;
-}
-
+/**
+ * Extracts only explicit durations written verbatim inside the author's step text.
+ * Never guesses or invents cooking times.
+ */
 export function extractStepSmartTimer(stepText: string): SmartTimerSuggestion | null {
   const explicit = stepText.match(
     /(\d+)\s*(?:a\s*(\d+)\s*)?(minutos?|min|horas?|h\b|segundos?|seg)/i
   );
-  if (explicit) {
-    const first = Number(explicit[1]);
-    const second = explicit[2] ? Number(explicit[2]) : first;
-    const target = Math.max(first, second);
-    const unitRaw = explicit[3].toLowerCase();
-    if (unitRaw.startsWith('h')) {
-      return {
-        seconds: target * 3600,
-        label: `${target} h`,
-        isSuggested: false,
-      };
-    }
-    if (unitRaw.startsWith('seg')) {
-      return {
-        seconds: target,
-        label: `${target} seg`,
-        isSuggested: false,
-      };
-    }
+  if (!explicit) return null;
+
+  const first = Number(explicit[1]);
+  const second = explicit[2] ? Number(explicit[2]) : first;
+  const target = Math.max(first, second);
+  const unitRaw = explicit[3].toLowerCase();
+
+  if (unitRaw.startsWith('h')) {
     return {
-      seconds: target * 60,
-      label: `${target} min`,
-      isSuggested: false,
+      seconds: target * 3600,
+      label: `${target} h`,
     };
   }
-
-  if (/\bfrit(a|e|ar)\b/i.test(stepText)) {
-    return { seconds: 240, label: '4 min · fritura', isSuggested: true };
+  if (unitRaw.startsWith('seg')) {
+    return {
+      seconds: target,
+      label: `${target} seg`,
+    };
   }
-  if (/\bforno\b/i.test(stepText)) {
-    return { seconds: 720, label: '12 min · forno', isSuggested: true };
-  }
-  if (/\b(grelh(a|e|ar)|sel(a|e|ar))\b/i.test(stepText)) {
-    return { seconds: 300, label: '5 min · grelha', isSuggested: true };
-  }
-  if (/\b(estuf(a|e|ar)|apur(a|e|ar)|coz(a|e|er))\b/i.test(stepText)) {
-    return { seconds: 600, label: '10 min · lume', isSuggested: true };
-  }
-  if (/\brepousar\b/i.test(stepText)) {
-    return { seconds: 600, label: '10 min · marinada', isSuggested: true };
-  }
-
-  return null;
+  return {
+    seconds: target * 60,
+    label: `${target} min`,
+  };
 }
 
 function normalizeText(str: string): string {
@@ -253,7 +224,6 @@ export function matchStepIngredients(
           matched = true;
           break;
         }
-        // Simple singular/plural prefix match for 5+ char culinary roots
         if (tok.length >= 5) {
           const root = tok.slice(0, tok.length - 1);
           for (const st of stepTokens) {
@@ -285,86 +255,6 @@ export function matchStepIngredients(
   return results;
 }
 
-export function getSmartChefInsights(recipe: Recipe, scale: number): ChefInsights {
-  let scaleNote: string | null = null;
-  if (scale >= 1.75) {
-    scaleNote =
-      'A dobrar a receita: frite ou cozinhe em pequenas levas para não baixar a temperatura do tacho nem perder crocância.';
-  } else if (scale <= 0.6) {
-    scaleNote =
-      'Meia dose: reduza ligeiramente o tempo no lume/forno e vigie o ponto nos últimos minutos para não secar.';
-  } else if (scale > 1.05) {
-    scaleNote =
-      'Dose ampliada: use uma frigideira ou travessa mais larga para distribuir os temperos por igual.';
-  }
-
-  const byCategory: Record<
-    Recipe['category'],
-    Omit<ChefInsights, 'scaleNote'>
-  > = {
-    doces: {
-      techniqueTip:
-        'Use ingredientes à temperatura ambiente e passe as peças mornas pelo açúcar aromático para selar a textura.',
-      pairing:
-        'Brilha à mesa com café expresso bem quente, chá preto com casca de limão ou leite-creme leve.',
-      substitutions: [
-        { from: 'Leite condensado cozido', to: 'Doce de leite artesanal ou creme de avelã' },
-        { from: 'Leite de vaca', to: 'Bebida de amêndoa ou aveia sem açúcar' },
-        { from: 'Pão de forma espesso', to: 'Brioche fatiado do dia anterior' },
-      ],
-    },
-    angola: {
-      techniqueTip:
-        'Seque bem o peixe antes de fritar ou grelhar — garante pele crocante e mantém os aromas do alho e do louro.',
-      pairing:
-        'Acompanhe com sumo fresco de maracujá, ginguba torrada ou salada cítrica de cebola roxa e coentros.',
-      substitutions: [
-        { from: 'Dourada fresca', to: 'Robalo, corvina ou carapau grande' },
-        { from: 'Banana pão/madura', to: 'Batata-doce fatiada e assada no forno' },
-        { from: 'Óleo de palma', to: 'Azeite virgem extra com pimentão-doce' },
-      ],
-    },
-    peixe: {
-      techniqueTip:
-        'Não cozinhe o marisco nem os filetes em demasia — o calor residual termina o ponto mantendo a suculência.',
-      pairing:
-        'Combina maravilhosamente com pão alentejano torrado para o molho e vinho branco verde ou alvarinho fresco.',
-      substitutions: [
-        { from: 'Polvo fresco', to: 'Pota cozida tenra em lume brando' },
-        { from: 'Vinho branco', to: 'Caldo aromático de legumes com gotas de limão' },
-        { from: 'Salsa fresca', to: 'Coentros frescos picados na hora' },
-      ],
-    },
-    carnes: {
-      techniqueTip:
-        'Deixe a carne repousar 5 minutos fora do lume antes de servir — os sucos redistribuem-se e ficam mais macios.',
-      pairing:
-        'Ideal com batata rústica crocante, arroz branco solto ou salada verde avinagrada para equilibrar a riqueza.',
-      substitutions: [
-        { from: 'Amido de milho (Maizena)', to: 'Fécula de batata para igual crocância' },
-        { from: 'Carne de vitela', to: 'Lombo de porco ou peito de frango em cubos' },
-        { from: 'Molho picante forte', to: 'Pimentão-doce fumado com pimenta-preta' },
-      ],
-    },
-    petiscos: {
-      techniqueTip:
-        'Sirva contrastes de temperatura na mesma mesa: molhos e frutas bem frescos ao lado de tostas e queijos mornos.',
-      pairing:
-        'Perfeito para abrir encontros ao fim da tarde com limonada de hortelã, espumante bruto ou chá gelado.',
-      substitutions: [
-        { from: 'Queijo camembert', to: 'Brie cremoso ou queijo de ovelha amanteigado' },
-        { from: 'Compota de pimentos', to: 'Geleia de figo, frutos vermelhos ou mel com nozes' },
-        { from: 'Maionese tradicional', to: 'Iogurte grego natural com fio de azeite e limão' },
-      ],
-    },
-  };
-
-  return {
-    scaleNote,
-    ...byCategory[recipe.category],
-  };
-}
-
 export function getRelatedRecipes(
   recipe: Recipe,
   allRecipes: Recipe[],
@@ -392,9 +282,10 @@ export function buildShoppingListText(
   checkedMap: Record<string, boolean>,
   onlyMissing: boolean
 ): string {
+  const label = recipe.servingsLabel ?? 'doses';
   const lines: string[] = [
     `Lista de Compras — ${recipe.title}`,
-    `Rendimento ajustado: ${customServings} ${recipe.servingsLabel} (${String(
+    `Base ajustada: ${customServings} ${label} (${String(
       Math.round(scale * 100) / 100
     ).replace('.', ',')}×)`,
     '',
@@ -428,7 +319,7 @@ export function buildShoppingListText(
     lines.push('Todos os ingredientes já estão separados! Bom apetite.');
   }
 
-  lines.push(`Receita original: ${recipe.facebookUrl}`);
+  lines.push(`Publicação original: ${recipe.facebookUrl}`);
   return lines.join('\n');
 }
 
@@ -438,7 +329,7 @@ export function playTimerChime(): void {
       window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const notes = [659.25, 880]; // E5 -> A5 gentle kitchen chime
+    const notes = [659.25, 880];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();

@@ -1,32 +1,34 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Copy,
   ExternalLink,
+  Eye,
+  Film,
   Heart,
-  Lightbulb,
   MessageCircle,
   Minus,
+  Music2,
   Pause,
   Play,
   Plus,
   Printer,
   RefreshCw,
   Share2,
-  Sparkles,
   Sun,
   Timer,
   Users,
   Volume2,
   VolumeX,
   X,
+  Youtube,
 } from 'lucide-react';
-import { Recipe } from '../data/benelgaData';
+import { PAGE_INFO, Recipe } from '../data/benelgaData';
 import { toThumb } from '../utils/media';
 import {
   buildShoppingListText,
@@ -35,7 +37,6 @@ import {
   formatSmartQuantity,
   getRecipeCompletionInfo,
   getRelatedRecipes,
-  getSmartChefInsights,
   loadRecipeProgress,
   matchStepIngredients,
   playTimerChime,
@@ -128,7 +129,6 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
     setWakeActive(false);
   }, []);
 
-  // Load saved kitchen progress whenever the active recipe changes
   useEffect(() => {
     if (!recipe) {
       hydratedRecipeIdRef.current = null;
@@ -139,7 +139,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
     const saved = loadRecipeProgress(recipe.id);
     hydratedRecipeIdRef.current = recipe.id;
     setActivePhoto(0);
-    setCustomServings(saved.customServings ?? recipe.servingsBase);
+    setCustomServings(saved.customServings ?? recipe.servingsBase ?? 1);
     setCheckedMap(saved.checkedMap ?? {});
     setDoneSteps(saved.doneSteps ?? {});
     setActiveStepKey(null);
@@ -152,7 +152,6 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
     }
   }, [recipe?.id, stopSpeech, releaseWakeLock]);
 
-  // Persist progress to localStorage without triggering render loops
   const persistProgress = useCallback(
     (
       targetRecipe: Recipe,
@@ -161,17 +160,17 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
       nextServings: number
     ) => {
       if (hydratedRecipeIdRef.current !== targetRecipe.id) return;
+      const base = targetRecipe.servingsBase ?? 1;
       saveRecipeProgress(targetRecipe.id, {
         checkedMap: nextChecked,
         doneSteps: nextDone,
-        customServings: nextServings !== targetRecipe.servingsBase ? nextServings : undefined,
+        customServings: nextServings !== base ? nextServings : undefined,
       });
       onProgressUpdateRef.current?.();
     },
     []
   );
 
-  // Live countdown timer loop
   useEffect(() => {
     if (!timer || !timer.running) return;
     const id = window.setInterval(() => {
@@ -187,7 +186,6 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
     return () => window.clearInterval(id);
   }, [timer?.running]);
 
-  // Escape & arrow navigation shortcuts
   useEffect(() => {
     if (!recipe) return;
     const onKey = (e: KeyboardEvent) => {
@@ -197,7 +195,6 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [recipe, onClose]);
 
-  // Cleanup speech and wake lock on unmount
   useEffect(() => {
     return () => {
       stopSpeech();
@@ -230,21 +227,21 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
   }, [recipe, recipes]);
 
   const scale = useMemo(() => {
-    if (!recipe || recipe.servingsBase <= 0) return 1;
+    if (!recipe || !recipe.servingsBase || recipe.servingsBase <= 0) return 1;
     return customServings / recipe.servingsBase;
   }, [recipe, customServings]);
-
-  const insights = useMemo(() => {
-    if (!recipe) return null;
-    return getSmartChefInsights(recipe, scale);
-  }, [recipe, scale]);
 
   const relatedRecipes = useMemo(() => {
     if (!recipe) return [];
     return getRelatedRecipes(recipe, recipes, 3);
   }, [recipe, recipes]);
 
-  if (!recipe || !insights) return null;
+  if (!recipe) return null;
+
+  const hasWrittenRecipe =
+    recipe.ingredientGroups.length > 0 && recipe.stepGroups.length > 0;
+  const baseServings = recipe.servingsBase ?? 1;
+  const servingsLabel = recipe.servingsLabel ?? 'doses';
 
   const completion = getRecipeCompletionInfo(recipe, {
     checkedMap,
@@ -382,7 +379,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
   };
 
   const shareText = encodeURIComponent(
-    `Adorei esta receita de Receitas da Benelga: ${recipe.title}! Vê o original em ${recipe.facebookUrl}`
+    `Publicação original de Receitas da Benelga: ${recipe.title} — ${recipe.facebookUrl}`
   );
   const waShoppingUrl = `https://wa.me/?text=${encodeURIComponent(shoppingText)}`;
   const activeGuidedStep = flatSteps[guidedIndex] ?? flatSteps[0];
@@ -414,8 +411,8 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                 type="button"
                 className="rmodal-icon-btn"
                 onClick={() => handleStepRecipe(-1)}
-                aria-label="Receita anterior"
-                title="Receita anterior"
+                aria-label="Publicação anterior"
+                title="Publicação anterior"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -426,8 +423,8 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                 type="button"
                 className="rmodal-icon-btn"
                 onClick={() => handleStepRecipe(1)}
-                aria-label="Próxima receita"
-                title="Próxima receita"
+                aria-label="Próxima publicação"
+                title="Próxima publicação"
               >
                 <ChevronRight size={16} />
               </button>
@@ -435,38 +432,42 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
             <span className="rmodal-cat-tag">{CATEGORY_LABELS[recipe.category]}</span>
           </div>
 
-          <div className="rmodal-mode-switch" role="tablist" aria-label="Modo de leitura">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'full'}
-              className={`rmodal-mode-btn ${viewMode === 'full' ? 'active' : ''}`}
-              onClick={() => setViewMode('full')}
-            >
-              Ficha Inteligente
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'guided'}
-              className={`rmodal-mode-btn ${viewMode === 'guided' ? 'active' : ''}`}
-              onClick={() => setViewMode('guided')}
-            >
-              Modo Guiado
-            </button>
-          </div>
+          {hasWrittenRecipe && (
+            <div className="rmodal-mode-switch" role="tablist" aria-label="Modo de leitura">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'full'}
+                className={`rmodal-mode-btn ${viewMode === 'full' ? 'active' : ''}`}
+                onClick={() => setViewMode('full')}
+              >
+                Ficha Original
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'guided'}
+                className={`rmodal-mode-btn ${viewMode === 'guided' ? 'active' : ''}`}
+                onClick={() => setViewMode('guided')}
+              >
+                Modo Guiado
+              </button>
+            </div>
+          )}
 
           <div className="rmodal-topbar-right">
-            <button
-              type="button"
-              className={`rmodal-pill-btn rmodal-wake-btn ${wakeActive ? 'active' : ''}`}
-              onClick={handleToggleWakeLock}
-              title="Manter o ecrã aceso enquanto cozinha"
-              aria-pressed={wakeActive}
-            >
-              <Sun size={14} />
-              <span>{wakeActive ? 'Aceso' : 'Ecrã'}</span>
-            </button>
+            {hasWrittenRecipe && (
+              <button
+                type="button"
+                className={`rmodal-pill-btn rmodal-wake-btn ${wakeActive ? 'active' : ''}`}
+                onClick={handleToggleWakeLock}
+                title="Manter o ecrã aceso enquanto cozinha"
+                aria-pressed={wakeActive}
+              >
+                <Sun size={14} />
+                <span>{wakeActive ? 'Aceso' : 'Ecrã'}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -482,7 +483,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
               type="button"
               className="rmodal-icon-btn"
               onClick={() => window.print()}
-              aria-label="Imprimir receita"
+              aria-label="Imprimir publicação"
               title="Imprimir ficha"
             >
               <Printer size={15} />
@@ -492,18 +493,20 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
               type="button"
               className="rmodal-icon-btn rmodal-close-btn"
               onClick={onClose}
-              aria-label="Fechar receita"
+              aria-label="Fechar janela"
             >
               <X size={18} />
             </button>
           </div>
 
-          <div className="rmodal-top-progress" aria-hidden="true">
-            <div
-              className="rmodal-top-progress-fill"
-              style={{ width: `${completion.pct}%` }}
-            />
-          </div>
+          {hasWrittenRecipe && (
+            <div className="rmodal-top-progress" aria-hidden="true">
+              <div
+                className="rmodal-top-progress-fill"
+                style={{ width: `${completion.pct}%` }}
+              />
+            </div>
+          )}
         </header>
 
         {/* Live Floating Kitchen Countdown Bar */}
@@ -612,7 +615,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
               </div>
 
               {recipe.images.length > 1 && (
-                <div className="rmodal-thumbs" role="group" aria-label="Fotos da receita">
+                <div className="rmodal-thumbs" role="group" aria-label="Fotos originais">
                   {recipe.images.map((img, i) => (
                     <button
                       key={img}
@@ -636,9 +639,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
             <div className="rmodal-identity-card">
               <div className="rmodal-identity-meta">
                 <span
-                  className={`badge ${
-                    recipe.format === 'escrita' ? 'badge-written' : 'badge-special'
-                  }`}
+                  className={`badge ${hasWrittenRecipe ? 'badge-written' : 'badge-special'}`}
                 >
                   {recipe.formatLabel}
                 </span>
@@ -656,28 +657,57 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
               )}
 
               <div className="rmodal-specs-grid">
-                <div className="rmodal-spec-tile">
-                  <Clock size={14} className="rmodal-spec-icon" />
-                  <small>Tempo</small>
-                  <strong>{recipe.prepTime}</strong>
-                </div>
-                <div className="rmodal-spec-tile">
-                  <Users size={14} className="rmodal-spec-icon" />
-                  <small>Rendimento</small>
-                  <strong>
-                    {customServings} {recipe.servingsLabel}
-                  </strong>
-                </div>
-                <div className="rmodal-spec-tile">
-                  <Sparkles size={14} className="rmodal-spec-icon" />
-                  <small>Dificuldade</small>
-                  <strong>{recipe.difficulty}</strong>
-                </div>
-                <div className="rmodal-spec-tile is-accent">
-                  <Check size={14} className="rmodal-spec-icon" />
-                  <small>Progresso</small>
-                  <strong className="rmodal-mono-val">{completion.pct}%</strong>
-                </div>
+                {hasWrittenRecipe ? (
+                  <>
+                    <div className="rmodal-spec-tile">
+                      <Calendar size={14} className="rmodal-spec-icon" />
+                      <small>Publicação</small>
+                      <strong>{recipe.datePosted}</strong>
+                    </div>
+                    <div className="rmodal-spec-tile">
+                      <Users size={14} className="rmodal-spec-icon" />
+                      <small>Base Original</small>
+                      <strong>
+                        {customServings} {servingsLabel}
+                      </strong>
+                    </div>
+                    <div className="rmodal-spec-tile">
+                      <Check size={14} className="rmodal-spec-icon" />
+                      <small>Receita</small>
+                      <strong>
+                        {completion.totalIngredients} ingr. • {completion.totalSteps} passos
+                      </strong>
+                    </div>
+                    <div className="rmodal-spec-tile is-accent">
+                      <Timer size={14} className="rmodal-spec-icon" />
+                      <small>Progresso</small>
+                      <strong className="rmodal-mono-val">{completion.pct}%</strong>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="rmodal-spec-tile">
+                      <Film size={14} className="rmodal-spec-icon" />
+                      <small>Formato</small>
+                      <strong>{recipe.reelUrl ? 'Vídeo / Reel' : 'Fotografia'}</strong>
+                    </div>
+                    <div className="rmodal-spec-tile">
+                      <Calendar size={14} className="rmodal-spec-icon" />
+                      <small>Publicação</small>
+                      <strong>{recipe.datePosted}</strong>
+                    </div>
+                    <div className="rmodal-spec-tile">
+                      <Eye size={14} className="rmodal-spec-icon" />
+                      <small>Registo</small>
+                      <strong>{recipe.views ?? 'Álbum Oficial'}</strong>
+                    </div>
+                    <div className="rmodal-spec-tile is-accent">
+                      <ExternalLink size={14} className="rmodal-spec-icon" />
+                      <small>Página</small>
+                      <strong>Receitas da Benelga</strong>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="rmodal-identity-links">
@@ -699,502 +729,546 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                   <ExternalLink size={14} />
                   <span>Original no Facebook</span>
                 </a>
+                {recipe.reelUrl && recipe.reelUrl !== recipe.facebookUrl && (
+                  <a
+                    href={recipe.reelUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rmodal-inline-action"
+                  >
+                    <Play size={14} />
+                    <span>Ver Reel</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Mode A — Ficha Inteligente */}
-          {viewMode === 'full' ? (
-            <div className="rmodal-workspace">
-              {/* Left Card — Smart Ingredients & Portion Engine */}
-              <section className="rmodal-card rmodal-ingredients-card">
-                <div className="rmodal-card-head">
-                  <div>
-                    <span className="rmodal-card-kicker">Calculadora Inteligente</span>
-                    <h3 className="rmodal-card-title">Ingredientes</h3>
-                  </div>
-                  <button
-                    type="button"
-                    className="rmodal-link-btn"
-                    onClick={handleToggleAllIngredients}
-                  >
-                    {completion.checkedCount === completion.totalIngredients
-                      ? 'Limpar'
-                      : 'Marcar tudo'}
-                  </button>
-                </div>
-
-                {/* Smart Precision Portion Engine */}
-                <div className="smart-scaler-box">
-                  <div className="smart-scaler-row">
+          {/* Written Recipe Interactive Workspace OR Authentic Non-Written Publication Card */}
+          {hasWrittenRecipe ? (
+            viewMode === 'full' ? (
+              <div className="rmodal-workspace">
+                {/* Left Card — Original Ingredients & Portion Scaler */}
+                <section className="rmodal-card rmodal-ingredients-card">
+                  <div className="rmodal-card-head">
                     <div>
-                      <span className="smart-scaler-label">Ajustar rendimento</span>
-                      <div className="smart-scaler-value">
-                        <strong>{customServings}</strong>
-                        <span>{recipe.servingsLabel}</span>
-                        <span className="smart-scale-badge">
-                          {String(Math.round(scale * 100) / 100).replace('.', ',')}×
-                        </span>
+                      <span className="rmodal-card-kicker">Texto Original da Cláudia</span>
+                      <h3 className="rmodal-card-title">Ingredientes Originais</h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="rmodal-link-btn"
+                      onClick={handleToggleAllIngredients}
+                    >
+                      {completion.checkedCount === completion.totalIngredients
+                        ? 'Limpar'
+                        : 'Marcar tudo'}
+                    </button>
+                  </div>
+
+                  <div className="smart-scaler-box">
+                    <div className="smart-scaler-row">
+                      <div>
+                        <span className="smart-scaler-label">Ajustar base original</span>
+                        <div className="smart-scaler-value">
+                          <strong>{customServings}</strong>
+                          <span>{servingsLabel}</span>
+                          <span className="smart-scale-badge">
+                            {String(Math.round(scale * 100) / 100).replace('.', ',')}×
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="smart-stepper">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateServings(customServings - 1)}
+                          aria-label="Diminuir base"
+                        >
+                          <Minus size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateServings(customServings + 1)}
+                          aria-label="Aumentar base"
+                        >
+                          <Plus size={14} />
+                        </button>
                       </div>
                     </div>
 
-                    <div className="smart-stepper">
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateServings(customServings - 1)}
-                        aria-label="Diminuir rendimento"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateServings(customServings + 1)}
-                        aria-label="Aumentar rendimento"
-                      >
-                        <Plus size={14} />
-                      </button>
+                    <div className="smart-presets-row">
+                      {SCALE_PRESETS.map((mult) => {
+                        const target = Math.max(1, Math.round(baseServings * mult));
+                        const active = Math.abs(scale - mult) < 0.08;
+                        return (
+                          <button
+                            key={mult}
+                            type="button"
+                            className={`smart-preset-pill ${active ? 'active' : ''}`}
+                            onClick={() => handleUpdateServings(target)}
+                          >
+                            {mult === 0.5 ? '½×' : `${String(mult).replace('.', ',')}×`}
+                          </button>
+                        );
+                      })}
+                      {customServings !== baseServings && (
+                        <button
+                          type="button"
+                          className="smart-reset-pill"
+                          onClick={() => handleUpdateServings(baseServings)}
+                          title="Repor quantidades originais"
+                        >
+                          <RefreshCw size={12} />
+                          <span>Repor</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  <div className="smart-presets-row">
-                    {SCALE_PRESETS.map((mult) => {
-                      const target = Math.max(1, Math.round(recipe.servingsBase * mult));
-                      const active = Math.abs(scale - mult) < 0.08;
+                  <div className="rmodal-sub-progress">
+                    <div className="ing-progress" style={{ margin: '0 0 0.45rem' }}>
+                      <div className="ing-progress-fill" style={{ width: `${ingProgressPct}%` }} />
+                    </div>
+                    <span>
+                      {completion.checkedCount}/{completion.totalIngredients} separados
+                      {missingCount > 0 ? ` • faltam ${missingCount}` : ' • tudo pronto ✓'}
+                    </span>
+                  </div>
+
+                  {recipe.ingredientGroups.map((group, gIdx) => (
+                    <div key={group.title} className="rmodal-ing-group">
+                      <h4 className="ing-group-title">{group.title}</h4>
+                      <ul className="ing-list">
+                        {group.items.map((ing, iIdx) => {
+                          const key = `${gIdx}-${iIdx}`;
+                          const checked = !!checkedMap[key];
+                          const formatted =
+                            ing.amount !== undefined
+                              ? formatSmartQuantity(ing.amount, ing.unit, scale)
+                              : null;
+                          return (
+                            <li
+                              key={key}
+                              className={`ing-item ${checked ? 'checked' : ''}`}
+                              onClick={() => handleToggleIngredient(key)}
+                            >
+                              <span className="ing-check">{checked && <Check size={12} />}</span>
+                              <span className="ing-text">
+                                {formatted && (
+                                  <strong className="ing-qty">
+                                    {formatted.qtyText}
+                                    {formatted.unitText ? ` ${formatted.unitText}` : ''}{' '}
+                                  </strong>
+                                )}
+                                {ing.item}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+
+                  <div className="smart-shopping-bar">
+                    <span className="smart-shopping-status">
+                      {onlyMissing
+                        ? `Lista de compras (${missingCount} em falta)`
+                        : `Lista completa (${completion.totalIngredients} itens)`}
+                    </span>
+                    <div className="smart-shopping-actions">
+                      <button
+                        type="button"
+                        className="smart-shop-btn"
+                        onClick={handleCopyShoppingList}
+                      >
+                        {copiedState !== 'none' ? <Check size={14} /> : <Copy size={14} />}
+                        <span>{copiedState !== 'none' ? 'Copiada!' : 'Copiar'}</span>
+                      </button>
+                      <a
+                        href={waShoppingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="smart-shop-btn is-wa"
+                      >
+                        <MessageCircle size={14} />
+                        <span>WhatsApp</span>
+                      </a>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Right Card — Original Preparation Steps */}
+                <section className="rmodal-card rmodal-steps-card">
+                  <div className="rmodal-card-head">
+                    <div>
+                      <span className="rmodal-card-kicker">
+                        {completion.doneStepsCount}/{completion.totalSteps} passos concluídos
+                      </span>
+                      <h3 className="rmodal-card-title">Modo de Preparo Original</h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="rmodal-guided-cta"
+                      onClick={() => setViewMode('guided')}
+                    >
+                      <span>Modo Guiado</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+
+                  <div className="rmodal-quick-timers">
+                    <span className="rmodal-qt-label">
+                      <Timer size={13} /> Temporizador rápido:
+                    </span>
+                    <div className="rmodal-qt-pills">
+                      {QUICK_TIMERS_MIN.map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => handleStartTimer(mins * 60, `Timer ${mins} min`)}
+                        >
+                          {mins}m
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {recipe.stepGroups.map((group, sgIdx) => (
+                    <div key={sgIdx} className="rmodal-step-group">
+                      {group.title && <h4 className="ing-group-title">{group.title}</h4>}
+                      {group.steps.map((step, sIdx) => {
+                        const key = `${sgIdx}-${sIdx}`;
+                        const isDone = !!doneSteps[key];
+                        const isActive = activeStepKey === key;
+                        const flatPos = flatSteps.findIndex((fs) => fs.key === key);
+                        const matchedIngs = matchStepIngredients(step, recipe, scale);
+                        const explicitTimer = extractStepSmartTimer(step);
+                        const isSpeaking = speakingKey === key;
+
+                        return (
+                          <article
+                            key={key}
+                            className={`step-card ${isActive ? 'active' : ''} ${
+                              isDone ? 'is-done' : ''
+                            }`}
+                            onClick={() => setActiveStepKey(isActive ? null : key)}
+                          >
+                            <button
+                              type="button"
+                              className={`step-num ${isDone ? 'is-done' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleDoneStep(key, flatPos + 1);
+                              }}
+                              aria-label={
+                                isDone
+                                  ? `Desmarcar passo ${sIdx + 1}`
+                                  : `Concluir passo ${sIdx + 1}`
+                              }
+                              title={isDone ? 'Desmarcar passo' : 'Marcar passo concluído'}
+                            >
+                              {isDone ? <Check size={14} /> : sIdx + 1}
+                            </button>
+
+                            <div className="step-body">
+                              <p className="step-text">{step}</p>
+
+                              {matchedIngs.length > 0 && (
+                                <div
+                                  className="step-ing-chips"
+                                  aria-label="Ingredientes deste passo"
+                                >
+                                  {matchedIngs.map((chip) => (
+                                    <span key={chip.key} className="step-ing-chip">
+                                      {chip.text}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              <div className="step-smart-actions">
+                                {explicitTimer && (
+                                  <button
+                                    type="button"
+                                    className="step-action-pill is-timer"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleStartTimer(
+                                        explicitTimer.seconds,
+                                        `Passo ${sIdx + 1} · ${explicitTimer.label}`
+                                      );
+                                    }}
+                                  >
+                                    <Timer size={12} />
+                                    <span>{explicitTimer.label}</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  className={`step-action-pill ${isSpeaking ? 'is-speaking' : ''}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleSpeakStep(key, step);
+                                  }}
+                                >
+                                  {isSpeaking ? <VolumeX size={12} /> : <Volume2 size={12} />}
+                                  <span>{isSpeaking ? 'Parar' : 'Ouvir'}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className={`step-action-pill ${isDone ? 'is-completed' : ''}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleToggleDoneStep(key, flatPos + 1);
+                                  }}
+                                >
+                                  <Check size={12} />
+                                  <span>{isDone ? 'Feito' : 'Concluir'}</span>
+                                </button>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ))}
+
+                  {recipe.servingTip && (
+                    <div className="rmodal-tip-block" style={{ marginTop: '0.85rem', marginBottom: 0 }}>
+                      <strong>{recipe.servingTipTitle ?? 'Nota Original da Cláudia'}</strong>
+                      <p>{recipe.servingTip}</p>
+                    </div>
+                  )}
+                </section>
+              </div>
+            ) : (
+              /* Hands-Free Guided Step-by-Step Stage */
+              activeGuidedStep && (
+                <section className="rmodal-guided-stage" aria-label="Modo Guiado passo a passo">
+                  <div className="rmodal-guided-dots">
+                    {flatSteps.map((st, idx) => {
+                      const isDone = !!doneSteps[st.key];
                       return (
                         <button
-                          key={mult}
+                          key={st.key}
                           type="button"
-                          className={`smart-preset-pill ${active ? 'active' : ''}`}
-                          onClick={() => handleUpdateServings(target)}
+                          className={`rmodal-guided-dot ${
+                            idx === guidedIndex ? 'active' : ''
+                          } ${isDone ? 'is-done' : ''}`}
+                          onClick={() => setGuidedIndex(idx)}
+                          aria-label={`Ir para passo ${idx + 1}`}
                         >
-                          {mult === 0.5 ? '½×' : `${String(mult).replace('.', ',')}×`}
+                          {isDone ? <Check size={12} /> : idx + 1}
                         </button>
                       );
                     })}
-                    {customServings !== recipe.servingsBase && (
-                      <button
-                        type="button"
-                        className="smart-reset-pill"
-                        onClick={() => handleUpdateServings(recipe.servingsBase)}
-                        title="Repor porções originais"
-                      >
-                        <RefreshCw size={12} />
-                        <span>Repor</span>
-                      </button>
-                    )}
                   </div>
 
-                  {insights.scaleNote && (
-                    <div className="smart-batch-note">
-                      <AlertTriangle size={14} />
-                      <span>{insights.scaleNote}</span>
+                  <div className="rmodal-guided-card">
+                    <div className="rmodal-guided-meta">
+                      <span className="rmodal-guided-badge">
+                        Passo {String(guidedIndex + 1).padStart(2, '0')} de{' '}
+                        {String(flatSteps.length).padStart(2, '0')}
+                      </span>
+                      {activeGuidedStep.groupTitle && (
+                        <span className="rmodal-guided-group">{activeGuidedStep.groupTitle}</span>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                {/* Separation Progress */}
-                <div className="rmodal-sub-progress">
-                  <div className="ing-progress" style={{ margin: '0 0 0.45rem' }}>
-                    <div className="ing-progress-fill" style={{ width: `${ingProgressPct}%` }} />
-                  </div>
-                  <span>
-                    {completion.checkedCount}/{completion.totalIngredients} separados
-                    {missingCount > 0 ? ` • faltam ${missingCount}` : ' • tudo pronto ✓'}
-                  </span>
-                </div>
+                    <p className="rmodal-guided-text">{activeGuidedStep.text}</p>
 
-                {recipe.ingredientGroups.map((group, gIdx) => (
-                  <div key={group.title} className="rmodal-ing-group">
-                    <h4 className="ing-group-title">{group.title}</h4>
-                    <ul className="ing-list">
-                      {group.items.map((ing, iIdx) => {
-                        const key = `${gIdx}-${iIdx}`;
-                        const checked = !!checkedMap[key];
-                        const formatted =
-                          ing.amount !== undefined
-                            ? formatSmartQuantity(ing.amount, ing.unit, scale)
-                            : null;
-                        return (
-                          <li
-                            key={key}
-                            className={`ing-item ${checked ? 'checked' : ''}`}
-                            onClick={() => handleToggleIngredient(key)}
-                          >
-                            <span className="ing-check">{checked && <Check size={12} />}</span>
-                            <span className="ing-text">
-                              {formatted && (
-                                <strong className="ing-qty">
-                                  {formatted.qtyText}
-                                  {formatted.unitText ? ` ${formatted.unitText}` : ''}{' '}
-                                </strong>
-                              )}
-                              {ing.item}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
-
-                {/* Smart Shopping List Bar */}
-                <div className="smart-shopping-bar">
-                  <span className="smart-shopping-status">
-                    {onlyMissing
-                      ? `Lista inteligente (${missingCount} em falta)`
-                      : `Lista completa (${completion.totalIngredients} itens)`}
-                  </span>
-                  <div className="smart-shopping-actions">
-                    <button
-                      type="button"
-                      className="smart-shop-btn"
-                      onClick={handleCopyShoppingList}
-                    >
-                      {copiedState !== 'none' ? <Check size={14} /> : <Copy size={14} />}
-                      <span>{copiedState !== 'none' ? 'Copiada!' : 'Copiar'}</span>
-                    </button>
-                    <a
-                      href={waShoppingUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="smart-shop-btn is-wa"
-                    >
-                      <MessageCircle size={14} />
-                      <span>WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-              </section>
-
-              {/* Right Card — Smart Linked Preparation Steps */}
-              <section className="rmodal-card rmodal-steps-card">
-                <div className="rmodal-card-head">
-                  <div>
-                    <span className="rmodal-card-kicker">
-                      {completion.doneStepsCount}/{completion.totalSteps} passos concluídos
-                    </span>
-                    <h3 className="rmodal-card-title">Modo de Preparo</h3>
-                  </div>
-                  <button
-                    type="button"
-                    className="rmodal-guided-cta"
-                    onClick={() => setViewMode('guided')}
-                  >
-                    <span>Modo Guiado</span>
-                    <ArrowRight size={14} />
-                  </button>
-                </div>
-
-                {/* Quick Timer Strip */}
-                <div className="rmodal-quick-timers">
-                  <span className="rmodal-qt-label">
-                    <Timer size={13} /> Temporizador rápido:
-                  </span>
-                  <div className="rmodal-qt-pills">
-                    {QUICK_TIMERS_MIN.map((mins) => (
-                      <button
-                        key={mins}
-                        type="button"
-                        onClick={() => handleStartTimer(mins * 60, `Timer ${mins} min`)}
-                      >
-                        {mins}m
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {recipe.stepGroups.map((group, sgIdx) => (
-                  <div key={sgIdx} className="rmodal-step-group">
-                    {group.title && <h4 className="ing-group-title">{group.title}</h4>}
-                    {group.steps.map((step, sIdx) => {
-                      const key = `${sgIdx}-${sIdx}`;
-                      const isDone = !!doneSteps[key];
-                      const isActive = activeStepKey === key;
-                      const flatPos = flatSteps.findIndex((fs) => fs.key === key);
-                      const matchedIngs = matchStepIngredients(step, recipe, scale);
-                      const smartTimer = extractStepSmartTimer(step);
-                      const isSpeaking = speakingKey === key;
-
+                    {(() => {
+                      const matched = matchStepIngredients(activeGuidedStep.text, recipe, scale);
+                      const gTimer = extractStepSmartTimer(activeGuidedStep.text);
+                      const isSpk = speakingKey === activeGuidedStep.key;
                       return (
-                        <article
-                          key={key}
-                          className={`step-card ${isActive ? 'active' : ''} ${
-                            isDone ? 'is-done' : ''
-                          }`}
-                          onClick={() => setActiveStepKey(isActive ? null : key)}
-                        >
-                          <button
-                            type="button"
-                            className={`step-num ${isDone ? 'is-done' : ''}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleDoneStep(key, flatPos + 1);
-                            }}
-                            aria-label={
-                              isDone ? `Desmarcar passo ${sIdx + 1}` : `Concluir passo ${sIdx + 1}`
-                            }
-                            title={isDone ? 'Desmarcar passo' : 'Marcar passo concluído'}
-                          >
-                            {isDone ? <Check size={14} /> : sIdx + 1}
-                          </button>
-
-                          <div className="step-body">
-                            <p className="step-text">{step}</p>
-
-                            {matchedIngs.length > 0 && (
-                              <div className="step-ing-chips" aria-label="Ingredientes deste passo">
-                                {matchedIngs.map((chip) => (
-                                  <span key={chip.key} className="step-ing-chip">
-                                    {chip.text}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-
-                            <div className="step-smart-actions">
-                              {smartTimer && (
-                                <button
-                                  type="button"
-                                  className="step-action-pill is-timer"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleStartTimer(
-                                      smartTimer.seconds,
-                                      `Passo ${sIdx + 1} · ${smartTimer.label}`
-                                    );
-                                  }}
-                                >
-                                  <Timer size={12} />
-                                  <span>{smartTimer.label}</span>
-                                </button>
-                              )}
-
-                              <button
-                                type="button"
-                                className={`step-action-pill ${isSpeaking ? 'is-speaking' : ''}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleSpeakStep(key, step);
-                                }}
-                              >
-                                {isSpeaking ? <VolumeX size={12} /> : <Volume2 size={12} />}
-                                <span>{isSpeaking ? 'Parar' : 'Ouvir'}</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                className={`step-action-pill ${isDone ? 'is-completed' : ''}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleToggleDoneStep(key, flatPos + 1);
-                                }}
-                              >
-                                <Check size={12} />
-                                <span>{isDone ? 'Feito' : 'Concluir'}</span>
-                              </button>
+                        <>
+                          {matched.length > 0 && (
+                            <div className="step-ing-chips is-large">
+                              {matched.map((chip) => (
+                                <span key={chip.key} className="step-ing-chip">
+                                  {chip.text}
+                                </span>
+                              ))}
                             </div>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                ))}
-              </section>
-            </div>
-          ) : (
-            /* Mode B — Hands-Free Guided Step-by-Step Stage */
-            activeGuidedStep && (
-              <section className="rmodal-guided-stage" aria-label="Modo Guiado passo a passo">
-                <div className="rmodal-guided-dots">
-                  {flatSteps.map((st, idx) => {
-                    const isDone = !!doneSteps[st.key];
-                    return (
-                      <button
-                        key={st.key}
-                        type="button"
-                        className={`rmodal-guided-dot ${
-                          idx === guidedIndex ? 'active' : ''
-                        } ${isDone ? 'is-done' : ''}`}
-                        onClick={() => setGuidedIndex(idx)}
-                        aria-label={`Ir para passo ${idx + 1}`}
-                      >
-                        {isDone ? <Check size={12} /> : idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="rmodal-guided-card">
-                  <div className="rmodal-guided-meta">
-                    <span className="rmodal-guided-badge">
-                      Passo {String(guidedIndex + 1).padStart(2, '0')} de{' '}
-                      {String(flatSteps.length).padStart(2, '0')}
-                    </span>
-                    {activeGuidedStep.groupTitle && (
-                      <span className="rmodal-guided-group">{activeGuidedStep.groupTitle}</span>
-                    )}
-                  </div>
-
-                  <p className="rmodal-guided-text">{activeGuidedStep.text}</p>
-
-                  {(() => {
-                    const matched = matchStepIngredients(activeGuidedStep.text, recipe, scale);
-                    const gTimer = extractStepSmartTimer(activeGuidedStep.text);
-                    const isSpk = speakingKey === activeGuidedStep.key;
-                    return (
-                      <>
-                        {matched.length > 0 && (
-                          <div className="step-ing-chips is-large">
-                            {matched.map((chip) => (
-                              <span key={chip.key} className="step-ing-chip">
-                                {chip.text}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="rmodal-guided-tools">
-                          {gTimer && (
-                            <button
-                              type="button"
-                              className="step-action-pill is-timer is-lg"
-                              onClick={() =>
-                                handleStartTimer(
-                                  gTimer.seconds,
-                                  `Passo ${guidedIndex + 1} · ${gTimer.label}`
-                                )
-                              }
-                            >
-                              <Timer size={15} />
-                              <span>Iniciar {gTimer.label}</span>
-                            </button>
                           )}
 
-                          <button
-                            type="button"
-                            className={`step-action-pill is-lg ${isSpk ? 'is-speaking' : ''}`}
-                            onClick={() =>
-                              handleSpeakStep(activeGuidedStep.key, activeGuidedStep.text)
-                            }
-                          >
-                            {isSpk ? <VolumeX size={15} /> : <Volume2 size={15} />}
-                            <span>{isSpk ? 'Parar leitura' : 'Ouvir Passo'}</span>
-                          </button>
-                        </div>
-                      </>
-                    );
-                  })()}
+                          <div className="rmodal-guided-tools">
+                            {gTimer && (
+                              <button
+                                type="button"
+                                className="step-action-pill is-timer is-lg"
+                                onClick={() =>
+                                  handleStartTimer(
+                                    gTimer.seconds,
+                                    `Passo ${guidedIndex + 1} · ${gTimer.label}`
+                                  )
+                                }
+                              >
+                                <Timer size={15} />
+                                <span>Iniciar {gTimer.label}</span>
+                              </button>
+                            )}
 
-                  <div className="rmodal-guided-nav">
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={guidedIndex === 0}
-                      onClick={() => setGuidedIndex((i) => Math.max(0, i - 1))}
-                    >
-                      <ChevronLeft size={16} />
-                      <span>Passo Anterior</span>
-                    </button>
+                            <button
+                              type="button"
+                              className={`step-action-pill is-lg ${isSpk ? 'is-speaking' : ''}`}
+                              onClick={() =>
+                                handleSpeakStep(activeGuidedStep.key, activeGuidedStep.text)
+                              }
+                            >
+                              {isSpk ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                              <span>{isSpk ? 'Parar leitura' : 'Ouvir Passo'}</span>
+                            </button>
+                          </div>
+                        </>
+                      );
+                    })()}
 
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => {
-                        const isLast = guidedIndex === flatSteps.length - 1;
-                        const next = { ...doneSteps, [activeGuidedStep.key]: true };
-                        setDoneSteps(next);
-                        persistProgress(recipe, checkedMap, next, customServings);
-                        if (!isLast) {
-                          setGuidedIndex((i) => i + 1);
-                        } else {
-                          setViewMode('full');
-                        }
-                      }}
-                    >
-                      <Check size={16} />
-                      <span>
-                        {guidedIndex === flatSteps.length - 1
-                          ? 'Concluir Receita'
-                          : 'Concluir & Próximo Passo'}
-                      </span>
-                    </button>
+                    <div className="rmodal-guided-nav">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={guidedIndex === 0}
+                        onClick={() => setGuidedIndex((i) => Math.max(0, i - 1))}
+                      >
+                        <ChevronLeft size={16} />
+                        <span>Passo Anterior</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() => {
+                          const isLast = guidedIndex === flatSteps.length - 1;
+                          const next = { ...doneSteps, [activeGuidedStep.key]: true };
+                          setDoneSteps(next);
+                          persistProgress(recipe, checkedMap, next, customServings);
+                          if (!isLast) {
+                            setGuidedIndex((i) => i + 1);
+                          } else {
+                            setViewMode('full');
+                          }
+                        }}
+                      >
+                        <Check size={16} />
+                        <span>
+                          {guidedIndex === flatSteps.length - 1
+                            ? 'Concluir Receita'
+                            : 'Concluir & Próximo Passo'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </section>
+                </section>
+              )
             )
-          )}
-
-          {/* Bottom 2-Card Intelligence & Pairing Row */}
-          <div className="rmodal-intelligence-grid">
-            <section className="rmodal-card rmodal-assistant-card">
+          ) : (
+            <section className="rmodal-card rmodal-authentic-post-card">
               <div className="rmodal-card-head">
                 <div>
-                  <span className="rmodal-card-kicker">Assistente Culinário</span>
-                  <h3 className="rmodal-card-title">Dicas &amp; Substituições</h3>
+                  <span className="rmodal-card-kicker">Registo Autêntico da Página</span>
+                  <h3 className="rmodal-card-title">Registo Original • @receitasdabenelga</h3>
                 </div>
-                <Lightbulb size={18} className="rmodal-head-icon" aria-hidden="true" />
+                <Film size={18} className="rmodal-head-icon" aria-hidden="true" />
               </div>
 
-              <div className="rmodal-tip-block">
-                <strong>Apresentação da Cláudia</strong>
-                <p>{recipe.servingTip}</p>
-              </div>
+              {(recipe.engagement || recipe.audio || recipe.videoDuration) && (
+                <div className="rmodal-authentic-stats">
+                  {recipe.engagement && (
+                    <span className="rmodal-authentic-pill">
+                      <Eye size={13} />
+                      <span>{recipe.engagement}</span>
+                    </span>
+                  )}
+                  {recipe.audio && (
+                    <span className="rmodal-authentic-pill">
+                      <Music2 size={13} />
+                      <span>{recipe.audio}</span>
+                    </span>
+                  )}
+                  {recipe.videoDuration && (
+                    <span className="rmodal-authentic-pill">
+                      <Clock size={13} />
+                      <span>Duração: {recipe.videoDuration}</span>
+                    </span>
+                  )}
+                </div>
+              )}
 
-              <div className="rmodal-tip-block is-technique">
-                <strong>Segredo Técnico</strong>
-                <p>{insights.techniqueTip}</p>
-              </div>
+              <p className="rmodal-authentic-note">
+                Esta publicação foi partilhada originalmente por Cláudia Marinela na página
+                Receitas da Benelga em formato de{' '}
+                <strong>{recipe.reelUrl ? 'vídeo / Reel' : 'fotografia de álbum'}</strong>, sem
+                lista escrita de ingredientes — mantemos apenas os ficheiros e textos 100%
+                originais da autora, sem nada inventado.
+              </p>
 
-              <div className="rmodal-subs-wrap">
-                <span className="rmodal-subs-kicker">Substituições inteligentes</span>
-                <ul className="rmodal-subs-list">
-                  {insights.substitutions.map((sub) => (
-                    <li key={sub.from}>
-                      <span className="sub-from">{sub.from}</span>
-                      <ArrowRight size={12} className="sub-arrow" aria-hidden="true" />
-                      <span className="sub-to">{sub.to}</span>
-                    </li>
-                  ))}
-                </ul>
+              <div className="rmodal-authentic-actions">
+                <a
+                  href={recipe.reelUrl ?? recipe.facebookUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-primary"
+                >
+                  {recipe.reelUrl ? <Play size={15} fill="currentColor" /> : <ExternalLink size={15} />}
+                  <span>
+                    {recipe.reelUrl
+                      ? 'Assistir Vídeo Original no Facebook'
+                      : 'Abrir Publicação Original no Facebook'}
+                  </span>
+                </a>
+                <a
+                  href={PAGE_INFO.youtubeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-secondary"
+                >
+                  <Youtube size={15} />
+                  <span>Canal YouTube @receitasdabenelga1</span>
+                </a>
               </div>
             </section>
+          )}
 
-            <section className="rmodal-card rmodal-pairing-card">
-              <div className="rmodal-card-head">
-                <div>
-                  <span className="rmodal-card-kicker">Mesa Completa</span>
-                  <h3 className="rmodal-card-title">Harmonização &amp; Combinações</h3>
-                </div>
-                <Sparkles size={18} className="rmodal-head-icon" aria-hidden="true" />
+          {/* Clean Related Original Publications Grid */}
+          <section className="rmodal-card rmodal-related-section">
+            <div className="rmodal-card-head">
+              <div>
+                <span className="rmodal-card-kicker">Arquivo @receitasdabenelga</span>
+                <h3 className="rmodal-card-title">Mais Publicações Originais da Cláudia</h3>
               </div>
+            </div>
 
-              <p className="rmodal-pairing-note">{insights.pairing}</p>
+            <div className="rmodal-related-grid">
+              {relatedRecipes.map((rel) => (
+                <button
+                  key={rel.id}
+                  type="button"
+                  className="rmodal-related-card"
+                  onClick={() => onSelectRecipe(rel)}
+                >
+                  <img
+                    src={toThumb(rel.images[0])}
+                    alt={rel.shortTitle}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="rmodal-related-info">
+                    <span className="rmodal-related-code">
+                      Nº {rel.number} • {rel.datePosted}
+                    </span>
+                    <strong>{rel.shortTitle}</strong>
+                  </div>
+                  <ArrowRight size={15} className="rmodal-related-arrow" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
 
-              <div className="rmodal-related-list">
-                {relatedRecipes.map((rel) => (
-                  <button
-                    key={rel.id}
-                    type="button"
-                    className="rmodal-related-card"
-                    onClick={() => onSelectRecipe(rel)}
-                  >
-                    <img
-                      src={toThumb(rel.images[0])}
-                      alt={rel.shortTitle}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <div className="rmodal-related-info">
-                      <span className="rmodal-related-code">
-                        Nº {rel.number} • {rel.prepTime}
-                      </span>
-                      <strong>{rel.shortTitle}</strong>
-                    </div>
-                    <ArrowRight size={15} className="rmodal-related-arrow" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-
+            {recipe.hashtags.length > 0 && (
               <div className="rmodal-tags-row">
                 {recipe.hashtags.map((tag) => (
                   <span key={tag} className="rmodal-hash-pill">
@@ -1202,8 +1276,8 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                   </span>
                 ))}
               </div>
-            </section>
-          </div>
+            )}
+          </section>
         </div>
       </div>
     </div>

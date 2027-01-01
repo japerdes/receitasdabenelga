@@ -1,5 +1,5 @@
 /**
- * Converts a full-resolution editorial .webp image path into its dedicated
+ * Converts a full-resolution original .webp image path into its dedicated
  * lightweight thumbnail (.thumb.webp, <= 192px, ~4–8 KB) for small UI slots.
  */
 export function toThumb(src: string): string {

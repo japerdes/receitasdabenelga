@@ -14,7 +14,7 @@ import {
 import { PAGE_INFO, STORY_NOTES, TIMELINE } from '../data/benelgaData';
 import { toThumb } from '../utils/media';
 
-const AUTHOR_PORTRAIT_EDITORIAL = 'images/benelga/claudia-hero-editorial.webp';
+const AUTHOR_PORTRAIT_ORIGINAL = 'images/benelga/tempero-caseiro.webp';
 
 export const ClaudiaStorySection: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -190,7 +190,7 @@ export const ClaudiaStorySection: React.FC = () => {
           <aside className="author-profile-card" aria-label="Perfil da autora Cláudia Marinela">
             <div className="author-profile-head">
               <img
-                src={toThumb(AUTHOR_PORTRAIT_EDITORIAL)}
+                src={toThumb(AUTHOR_PORTRAIT_ORIGINAL)}
                 alt={PAGE_INFO.creator}
                 loading="lazy"
                 decoding="async"
@@ -200,7 +200,7 @@ export const ClaudiaStorySection: React.FC = () => {
                 <span className="author-profile-kicker">Perfil da Autora</span>
                 <strong className="author-profile-name">{PAGE_INFO.creator}</strong>
                 <span className="author-profile-signature script-note">
-                  Com carinho, sempre ♥
+                  Com carinho, da nossa cozinha para a sua!
                 </span>
               </div>
             </div>

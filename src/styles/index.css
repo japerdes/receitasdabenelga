@@ -9085,3 +9085,64 @@ html[data-template="03"] .recipe-card.is-lead {
     display: none;
   }
 }
+
+
+/* ==========================================================================
+   Authentic Original Publication View & Related Strip (RecipeModal)
+   ========================================================================== */
+.rmodal-authentic-post-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.rmodal-authentic-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.rmodal-authentic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-family: var(--font-compact);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--bg-canvas);
+  border: 1px solid rgba(var(--border-rgb), 0.09);
+  padding: 0.42rem 0.85rem;
+  border-radius: var(--radius-pill);
+}
+
+.rmodal-authentic-note {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+  max-width: 72ch;
+}
+
+.rmodal-authentic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.rmodal-related-section {
+  width: 100%;
+}
+
+.rmodal-related-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .rmodal-related-grid {
+    grid-template-columns: 1fr;
+  }
+}

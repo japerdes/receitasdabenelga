@@ -23,48 +23,48 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
   {
     code: 'CAT 01',
     title: 'Receitas Escritas',
-    count: '03 pratos',
-    image: 'images/benelga/rabanadas-editorial.webp',
+    count: '03 receitas',
+    image: 'images/benelga/rabanadas-1.webp',
     accent: 'var(--rose)',
     action: { type: 'catalog', category: 'escritas' },
   },
   {
     code: 'CAT 02',
     title: 'Raízes de Angola',
-    count: '04 pratos',
-    image: 'images/benelga/peixe-funge-reel-editorial.webp',
+    count: '04 registos',
+    image: 'images/benelga/gallery-nov20.webp',
     accent: 'var(--saffron)',
     action: { type: 'catalog', category: 'angola' },
   },
   {
     code: 'CAT 03',
     title: 'Peixe & Marisco',
-    count: '06 pratos',
-    image: 'images/benelga/polvo-editorial.webp',
+    count: '07 registos',
+    image: 'images/benelga/polvo-batata.webp',
     accent: 'var(--ceramic-teal)',
     action: { type: 'catalog', category: 'peixe' },
   },
   {
     code: 'CAT 04',
     title: 'Carnes & Tacho',
-    count: '04 pratos',
-    image: 'images/benelga/francesinha-editorial.webp',
+    count: '04 registos',
+    image: 'images/benelga/gallery-feb23.webp',
     accent: 'var(--terracotta)',
     action: { type: 'catalog', category: 'carnes' },
   },
   {
     code: 'CAT 05',
     title: 'Petiscos & Molhos',
-    count: '06 pratos',
-    image: 'images/benelga/tabua-petiscos-editorial.webp',
+    count: '08 registos',
+    image: 'images/benelga/gallery-nov24.webp',
     accent: 'var(--louro-green)',
     action: { type: 'catalog', category: 'petiscos' },
   },
   {
     code: 'CAT 06',
     title: 'Vídeos & Álbum',
-    count: '27 itens',
-    image: 'images/benelga/camembert-reel-editorial.webp',
+    count: '11 vídeos',
+    image: 'images/benelga/gallery-jun23.webp',
     accent: 'var(--rose-deep)',
     action: { type: 'section', sectionId: 'videos' },
   },
@@ -305,8 +305,8 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
           <div className="hero-bento-stage" aria-label="Destaques visuais da cozinha">
             <figure className="hero-bento-card hero-bento-portrait">
               <img
-                src="images/benelga/claudia-hero-editorial.webp"
-                alt="Cláudia Marinela sorrindo na sua cozinha luminosa com o frasco de tempero caseiro"
+                src="images/benelga/tempero-caseiro.webp"
+                alt="Retrato original de Cláudia Marinela segurando o frasco de tempero caseiro"
                 decoding="async"
                 {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
               />
@@ -331,8 +331,8 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
               onClick={() => onOpenCatalog('angola')}
             >
               <img
-                src="images/benelga/dourada-banana-editorial.webp"
-                alt="Banana frita com dourada frita e puré de abacate"
+                src="images/benelga/dourada-banana-2.webp"
+                alt="Fotografia original de banana frita com dourada frita e puré de abacate"
                 decoding="async"
               />
               <div className="hero-bento-shade is-dish" aria-hidden="true" />
@@ -362,8 +362,8 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
               onClick={() => onOpenCatalog('escritas')}
             >
               <img
-                src="images/benelga/rabanadas-editorial.webp"
-                alt="Rabanadas recheadas com leite condensado cozido"
+                src="images/benelga/rabanadas-1.webp"
+                alt="Fotografia original de rabanadas recheadas com leite condensado cozido"
                 decoding="async"
               />
               <div className="hero-bento-shade is-dish" aria-hidden="true" />
