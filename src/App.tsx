@@ -11,27 +11,68 @@ import { PhotoArchiveGallery } from './components/PhotoArchiveGallery';
 import { ReelsVideoSection } from './components/ReelsVideoSection';
 import { FooterContact } from './components/FooterContact';
 import { RecaptchaProvider } from './components/RecaptchaProvider';
-import { PHOTO_ARCHIVE, Recipe, RECIPES, RecipeCategory } from './data/benelgaData';
+import { PHOTO_ARCHIVE, Recipe, RecipeCategory } from './data/benelgaData';
+import { useLiveCatalog } from './utils/catalogStore';
 import { initMotionEngine } from './utils/motionEngine';
 
 const loadRecipeModal = () =>
   import('./components/RecipeModal').then((m) => ({ default: m.RecipeModal }));
 const LazyRecipeModal = lazy(loadRecipeModal);
 
+const loadBenelgaAppShell = () =>
+  import('./components/app/BenelgaAppShell').then((m) => ({ default: m.BenelgaAppShell }));
+const LazyBenelgaAppShell = lazy(loadBenelgaAppShell);
+
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
 
 const STORAGE_KEY = 'benelga_saved_recipes_v1';
 
+type RouteMode = 'site' | 'app' | 'lab';
+
+function readRouteModeFromHash(): RouteMode {
+  const hash = (window.location.hash || '').toLowerCase();
+  if (hash === '#laboratorio' || hash === '#/laboratorio' || hash === '#lab') {
+    return 'lab';
+  }
+  if (hash === '#app' || hash === '#/app') {
+    return 'app';
+  }
+  return 'site';
+}
+
 export default function App() {
   const lenisRef = useRef<Lenis | null>(null);
+  const live = useLiveCatalog();
 
+  const [routeMode, setRouteMode] = useState<RouteMode>(() => readRouteModeFromHash());
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [activeCategory, setActiveCategory] = useState<RecipeCategory>('todas');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [progressTick, setProgressTick] = useState(0);
+
+  // Sync hash changes (#app, #laboratorio, #site / blog sections)
+  useEffect(() => {
+    const onHash = () => setRouteMode(readRouteModeFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const handleModeChange = useCallback((next: RouteMode) => {
+    setSelectedRecipe(null);
+    setLightboxIndex(null);
+    setRouteMode(next);
+    if (next === 'lab') {
+      window.location.hash = 'laboratorio';
+    } else if (next === 'app') {
+      window.location.hash = 'app';
+    } else {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
 
   // Lock official theme (01 · Atelier Rosa & Porcelana) and clear any preview residue
   useEffect(() => {
@@ -44,9 +85,12 @@ export default function App() {
   }, []);
 
   // Global delegated micro-interactions (ripples, magnetic buttons, 3D card tilt)
-  useEffect(() => initMotionEngine(), []);
+  useEffect(() => {
+    if (routeMode !== 'site') return;
+    return initMotionEngine();
+  }, [routeMode]);
 
-  // Preload RecipeModal chunk during idle time so opening a recipe is instant
+  // Preload RecipeModal & AppShell chunks during idle time
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const ric = (
@@ -55,7 +99,10 @@ export default function App() {
         }
       ).requestIdleCallback;
       if (typeof ric === 'function') {
-        ric(() => void loadRecipeModal(), { timeout: 2500 });
+        ric(() => {
+          void loadRecipeModal();
+          void loadBenelgaAppShell();
+        }, { timeout: 2500 });
       } else {
         void loadRecipeModal();
       }
@@ -80,8 +127,9 @@ export default function App() {
     }
   }, [savedIds]);
 
-  // Initialize smooth inertial scroll synced with GSAP ScrollTrigger (native touch preserved)
+  // Initialize smooth inertial scroll only on the Editorial Blog view
   useEffect(() => {
+    if (routeMode !== 'site') return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
@@ -103,17 +151,23 @@ export default function App() {
 
     const onLoad = () => ScrollTrigger.refresh();
     window.addEventListener('load', onLoad);
+    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 200);
 
     return () => {
+      window.clearTimeout(refreshId);
       window.removeEventListener('load', onLoad);
       gsap.ticker.remove(raf);
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [routeMode]);
 
   // Pause Lenis cleanly while modal or lightbox is open
   useEffect(() => {
+    if (routeMode !== 'site') {
+      document.body.style.overflow = '';
+      return;
+    }
     const isOverlayOpen = Boolean(selectedRecipe) || lightboxIndex !== null;
     if (isOverlayOpen) {
       lenisRef.current?.stop();
@@ -125,7 +179,7 @@ export default function App() {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [selectedRecipe, lightboxIndex]);
+  }, [routeMode, selectedRecipe, lightboxIndex]);
 
   const handleNavigate = useCallback((sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -168,13 +222,14 @@ export default function App() {
   );
 
   useEffect(() => {
+    if (routeMode !== 'site') return;
     const id = window.requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => window.cancelAnimationFrame(id);
-  }, [activeCategory, showSavedOnly, searchQuery]);
+  }, [routeMode, activeCategory, showSavedOnly, searchQuery, live.recipes.length]);
 
   const showcaseRecipes = useMemo(
-    () => RECIPES.filter((r) => r.featuredInShowcase),
-    []
+    () => live.recipes.filter((r) => r.featuredInShowcase),
+    [live.recipes]
   );
 
   const handleStepLightbox = useCallback((delta: number) => {
@@ -188,6 +243,51 @@ export default function App() {
     setProgressTick((t) => t + 1);
   }, []);
 
+  // Dedicated Kitchen Tools App & Owner Laboratory Mode
+  if (routeMode === 'app' || routeMode === 'lab') {
+    return (
+      <Suspense
+        fallback={
+          <div
+            style={{
+              minHeight: '100vh',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#FAF3EA',
+              fontFamily: 'var(--font-rounded)',
+              fontWeight: 600,
+              color: '#5F5953',
+            }}
+          >
+            A abrir Receitas da Benelga App…
+          </div>
+        }
+      >
+        <LazyBenelgaAppShell
+          mode={routeMode}
+          onModeChange={handleModeChange}
+          recipes={live.recipes}
+          allRecipes={live.allRecipes}
+          hiddenIds={live.hiddenIds}
+          drafts={live.drafts}
+          savedIds={savedIds}
+          onToggleSave={handleToggleSave}
+          syncStatus={live.syncStatus}
+          onPublishRecipe={live.publishRecipe}
+          onToggleHideRecipe={live.toggleHideRecipe}
+          onToggleFeaturedRecipe={live.toggleFeaturedRecipe}
+          onDeleteCustomRecipe={live.deleteCustomRecipe}
+          onSaveDraft={live.saveDraft}
+          onDeleteDraft={live.deleteDraft}
+          onExportJson={live.exportCatalogJson}
+          onImportJson={live.importCatalogJson}
+          isBaseRecipe={live.isBaseRecipe}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <RecaptchaProvider>
       <div className="app-root">
@@ -195,10 +295,16 @@ export default function App() {
           savedCount={savedIds.length}
           onOpenSaved={handleOpenSaved}
           onNavigate={handleNavigate}
+          onOpenApp={() => handleModeChange('app')}
+          onOpenLab={() => handleModeChange('lab')}
         />
 
         <main>
-          <Hero onNavigate={handleNavigate} onOpenCatalog={handleOpenCatalog} />
+          <Hero
+            onNavigate={handleNavigate}
+            onOpenCatalog={handleOpenCatalog}
+            onOpenApp={() => handleModeChange('app')}
+          />
 
           <SignatureHorizontalShowcase
             recipes={showcaseRecipes}
@@ -207,7 +313,7 @@ export default function App() {
           />
 
           <RecipeExplorer
-            recipes={RECIPES}
+            recipes={live.recipes}
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}
             searchQuery={searchQuery}
@@ -239,7 +345,7 @@ export default function App() {
           <Suspense fallback={null}>
             <LazyRecipeModal
               recipe={selectedRecipe}
-              recipes={RECIPES}
+              recipes={live.recipes}
               isSaved={savedIds.includes(selectedRecipe.id)}
               onToggleSave={handleToggleSave}
               onSelectRecipe={setSelectedRecipe}

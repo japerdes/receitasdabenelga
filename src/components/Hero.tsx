@@ -1,13 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDownRight, ArrowRight, Sparkles, UtensilsCrossed } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, CookingPot, Sparkles, UtensilsCrossed } from 'lucide-react';
 import { PAGE_INFO, RecipeCategory } from '../data/benelgaData';
 import { toThumb } from '../utils/media';
 
 interface HeroProps {
   onNavigate: (sectionId: string) => void;
   onOpenCatalog: (category: RecipeCategory) => void;
+  onOpenApp?: () => void;
 }
 
 interface CatalogDirectoryItem {
@@ -70,7 +71,7 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
   },
 ];
 
-export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
+export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog, onOpenApp }) => {
   const heroRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -267,6 +268,21 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog }) => {
                 <UtensilsCrossed size={17} />
                 <span>Explorar Catálogos</span>
               </button>
+              {onOpenApp && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{
+                    background: 'linear-gradient(135deg, #fde1db 0%, #d3f1e2 100%)',
+                    borderColor: 'rgba(240, 100, 73, 0.28)',
+                    color: '#161514',
+                  }}
+                  onClick={onOpenApp}
+                >
+                  <CookingPot size={17} color="#f06449" />
+                  <span>Abrir App da Cozinha</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-secondary"

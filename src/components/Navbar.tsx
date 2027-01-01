@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Camera,
+  CookingPot,
   Facebook,
   Film,
+  FlaskConical,
   Heart,
   HeartHandshake,
   Home,
@@ -20,6 +22,8 @@ interface NavbarProps {
   savedCount: number;
   onOpenSaved: () => void;
   onNavigate: (sectionId: string) => void;
+  onOpenApp?: () => void;
+  onOpenLab?: () => void;
 }
 
 const NAV_ITEMS = [
@@ -35,7 +39,13 @@ const NAV_ITEMS = [
 const RING_RADIUS = 23;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-export const Navbar: React.FC<NavbarProps> = ({ savedCount, onOpenSaved, onNavigate }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  savedCount,
+  onOpenSaved,
+  onNavigate,
+  onOpenApp,
+  onOpenLab,
+}) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('inicio');
 
@@ -209,6 +219,22 @@ export const Navbar: React.FC<NavbarProps> = ({ savedCount, onOpenSaved, onNavig
         <div className="vnav-divider" aria-hidden="true" />
 
         <div className="vnav-actions">
+          {onOpenApp && (
+            <button
+              type="button"
+              className="vnav-btn"
+              style={{
+                background: 'linear-gradient(135deg, #f9afa2 0%, #c8eedc 100%)',
+                color: '#161514',
+              }}
+              aria-label="Abrir App da Cozinha & Laboratório"
+              onClick={onOpenApp}
+            >
+              <CookingPot size={18} />
+              <span className="vnav-tooltip">App &amp; Laboratório</span>
+            </button>
+          )}
+
           <button
             type="button"
             className="vnav-btn vnav-saved-btn"
@@ -270,6 +296,22 @@ export const Navbar: React.FC<NavbarProps> = ({ savedCount, onOpenSaved, onNavig
           </a>
 
           <div className="nav-actions">
+            {onOpenApp && (
+              <button
+                type="button"
+                className="saved-pill"
+                style={{
+                  background: '#fde1db',
+                  color: '#c9432a',
+                  borderColor: 'rgba(240, 100, 73, 0.35)',
+                }}
+                onClick={onOpenApp}
+                title="Abrir App da Cozinha"
+              >
+                <CookingPot size={14} />
+                <span>App</span>
+              </button>
+            )}
             <button
               type="button"
               className="saved-pill"
@@ -323,6 +365,33 @@ export const Navbar: React.FC<NavbarProps> = ({ savedCount, onOpenSaved, onNavig
             })}
 
             <div className="mnav-drawer-footer">
+              {onOpenApp && (
+                <button
+                  type="button"
+                  className="btn-primary mnav-drawer-saved"
+                  style={{ background: '#f06449' }}
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenApp();
+                  }}
+                >
+                  <CookingPot size={15} />
+                  <span>Abrir App da Cozinha</span>
+                </button>
+              )}
+              {onOpenLab && (
+                <button
+                  type="button"
+                  className="btn-secondary mnav-drawer-saved"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenLab();
+                  }}
+                >
+                  <FlaskConical size={15} />
+                  <span>Laboratório (Proprietária)</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-primary mnav-drawer-saved"
