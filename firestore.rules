@@ -1,0 +1,197 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: lab_state
+    // Document ID: {docId} (e.g., "catalog")
+    // Access: Public read (no PII; live published catalog for website, PWA & APK),
+    //         verified owner-only create/update/delete.
+    // Fields (all optional in validator for forward compatibility with payload wrappers):
+    //   - version: int (>= 1) - Catalog schema version
+    //   - updatedAt: timestamp | ISO 8601 string (<= 40 chars) - Last publish time
+    //   - customRecipes: list (<= 1000 items) - Published custom recipes
+    //   - overrides: map (<= 1000 keys) - Per-recipe field overrides
+    //   - hiddenIds: list (<= 1000 items) - Hidden base recipe IDs
+    //   - siteSettings: map (<= 20 keys) - Brand, WhatsApp, analytics & SEO settings
+    //   (Document total key count bounded: 1..20)
+    //
+    // Collection: lab_media
+    // Document ID: {mediaId}
+    // Access: Public read (no PII; compressed WebP recipe images < 1 MiB),
+    //         verified owner-only create/update/delete.
+    // Fields (bounded to 1..10 keys total):
+    //   - dataUrl: string (<= 900000 chars, optional) - Legacy/alt image data URL
+    //   - fullDataUrl: string (<= 900000 chars, optional) - Full WebP data URL
+    //   - full: string (<= 900000 chars, optional) - Full WebP alias
+    //   - thumbDataUrl: string (<= 300000 chars, optional) - Thumbnail WebP data URL
+    //   - thumb: string (<= 300000 chars, optional) - Thumbnail WebP alias
+    //   - relPath: string (<= 300 chars, optional) - Relative asset path
+    //   - thumbRelPath: string (<= 300 chars, optional) - Relative thumbnail path
+    //   - mimeType: string (<= 100 chars, optional) - Image MIME type
+    //   - contentType: string (<= 100 chars, optional) - Image content type
+    //   - updatedAt: timestamp | ISO 8601 string (<= 40 chars, optional) - Last upload time
+    //
+    // Collection: lab_drafts
+    // Document ID: {uid} (must match owner's Firebase Auth UID)
+    // Access: Verified owner-only read/write/delete (private unpublished drafts).
+    // Fields: Same bounded catalog draft shape as lab_state (1..20 keys).
+    //
+    // Collection: users
+    // Document ID: {uid} (must match authenticated user's Firebase Auth UID)
+    // Access: Strict per-user read/create/update/delete (no cross-user reads, no PII).
+    //         Stores synced "Meu Caderno" saved favorite recipe IDs.
+    // Fields (strict allowlist via hasOnlyAllowedFields):
+    //   - savedIds: list of strings (optional, <= 500 items; index 0 string <= 128 chars)
+    //   - updatedAt: timestamp | ISO 8601 string (optional, <= 40 chars)
+    //
+    // All other paths: Default deny.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user is the verified site owner
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'receitasdabenelga@gmail.com';
+    }
+
+    // Check if the authenticated user owns the path-scoped document
+    function isUserOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Validate that the document contains only the allowed top-level fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that a value is a list within size limits
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // Validate an optional string field type and maximum length
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate a Firestore timestamp or ISO 8601 UTC/offset date-time string
+    // Note: regex validates format only; prefer Firestore timestamp where logical dates matter
+    function isValidTimestampOrIso(val) {
+      return val is timestamp
+        || (val is string
+          && val.size() <= 40
+          && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$'));
+    }
+
+    // ===============================================================
+    // Domain Validators (called in both create and update rules)
+    // ===============================================================
+
+    function isValidLabState(data) {
+      return data is map
+        && data.size() >= 1
+        && data.size() <= 20
+        && (!('version' in data) || (data.version is int && data.version >= 1))
+        && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt))
+        && (!('customRecipes' in data) || isValidList(data.customRecipes, 1000))
+        && (!('hiddenIds' in data) || isValidList(data.hiddenIds, 1000))
+        && (!('overrides' in data) || (data.overrides is map && data.overrides.size() <= 1000))
+        && (!('siteSettings' in data) || (data.siteSettings is map && data.siteSettings.size() <= 20));
+    }
+
+    function isValidLabMedia(data) {
+      return data is map
+        && data.size() >= 1
+        && data.size() <= 10
+        && isValidOptionalString(data, 'dataUrl', 900000)
+        && isValidOptionalString(data, 'fullDataUrl', 900000)
+        && isValidOptionalString(data, 'full', 900000)
+        && isValidOptionalString(data, 'thumbDataUrl', 300000)
+        && isValidOptionalString(data, 'thumb', 300000)
+        && isValidOptionalString(data, 'relPath', 300)
+        && isValidOptionalString(data, 'thumbRelPath', 300)
+        && isValidOptionalString(data, 'mimeType', 100)
+        && isValidOptionalString(data, 'contentType', 100)
+        && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt));
+    }
+
+    function isValidLabDraft(data) {
+      return data is map
+        && data.size() >= 1
+        && data.size() <= 20
+        && (!('version' in data) || (data.version is int && data.version >= 1))
+        && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt))
+        && (!('customRecipes' in data) || isValidList(data.customRecipes, 1000))
+        && (!('hiddenIds' in data) || isValidList(data.hiddenIds, 1000))
+        && (!('overrides' in data) || (data.overrides is map && data.overrides.size() <= 1000))
+        && (!('siteSettings' in data) || (data.siteSettings is map && data.siteSettings.size() <= 20));
+    }
+
+    // Note: Firestore Rules CEL does not support iterating all list elements.
+    // This validates list type, max size (500), and index 0 type/length when non-empty.
+    function isValidUserSavedDoc(data) {
+      return hasOnlyAllowedFields(['savedIds', 'updatedAt'])
+        && (!('savedIds' in data)
+          || (isValidList(data.savedIds, 500)
+            && (data.savedIds.size() == 0
+              || (data.savedIds[0] is string && data.savedIds[0].size() <= 128))))
+        && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Public live published recipe catalog (e.g., /lab_state/catalog)
+    // Intentionally publicly readable for website, PWA & APK clients (no PII).
+    match /lab_state/{docId} {
+      allow read: if true;
+      allow create, update: if isOwner() && isValidLabState(request.resource.data);
+      allow delete: if isOwner();
+    }
+
+    // Public compressed WebP recipe images (< 1 MiB data URLs)
+    // Intentionally publicly readable for website, PWA & APK clients (no PII).
+    match /lab_media/{mediaId} {
+      allow read: if true;
+      allow create, update: if isOwner() && isValidLabMedia(request.resource.data);
+      allow delete: if isOwner();
+    }
+
+    // Owner's private unpublished catalog drafts
+    match /lab_drafts/{uid} {
+      allow read, delete: if isOwner() && isUserOwner(uid);
+      allow create, update: if isOwner() && isUserOwner(uid) && isValidLabDraft(request.resource.data);
+    }
+
+    // Per-user saved favorites ("Meu Caderno") synced across devices
+    match /users/{uid} {
+      allow read: if isUserOwner(uid);
+      allow create, update: if isUserOwner(uid) && isValidUserSavedDoc(request.resource.data);
+      allow delete: if isUserOwner(uid);
+    }
+
+    // Default catch-all deny for all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

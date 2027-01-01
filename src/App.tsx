@@ -26,6 +26,12 @@ import {
   trackSearch,
 } from './utils/analyticsEngine';
 import { applyBrandThemeTokens, useLiveCatalog } from './utils/catalogStore';
+import {
+  isFirebaseConfigured,
+  saveUserFavoritesCloud,
+  subscribeUserFavorites,
+  useGoogleAuth,
+} from './utils/firebaseCloud';
 import { initMotionEngine } from './utils/motionEngine';
 import { syncDocumentSeo } from './utils/seoEngine';
 
@@ -57,7 +63,12 @@ function readRouteModeFromHash(): RouteMode {
 
 export default function App() {
   const lenisRef = useRef<Lenis | null>(null);
-  const live = useLiveCatalog();
+  const auth = useGoogleAuth();
+  const authContext = useMemo(
+    () => (auth.user ? { uid: auth.user.uid, isOwner: auth.isOwner } : null),
+    [auth.user?.uid, auth.isOwner]
+  );
+  const live = useLiveCatalog(authContext);
 
   const [routeMode, setRouteMode] = useState<RouteMode>(() => readRouteModeFromHash());
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
@@ -223,6 +234,38 @@ export default function App() {
     }
   }, [savedIds]);
 
+  // Sync signed-in Gmail user's saved favorites ("Meu Caderno") across devices via Firestore
+  const remoteFavoritesHydratedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !auth.user?.uid) {
+      remoteFavoritesHydratedRef.current = null;
+      return;
+    }
+    const uid = auth.user.uid;
+    return subscribeUserFavorites(uid, (cloudIds) => {
+      remoteFavoritesHydratedRef.current = uid;
+      setSavedIds(cloudIds);
+    });
+  }, [auth.user?.uid]);
+
+  const handleToggleSave = useCallback(
+    (id: string) => {
+      setSavedIds((prev) => {
+        const adding = !prev.includes(id);
+        const found = live.recipes.find((r) => r.id === id);
+        if (found) {
+          trackRecipeSave({ id: found.id, title: found.title }, adding);
+        }
+        const next = adding ? [...prev, id] : prev.filter((item) => item !== id);
+        if (isFirebaseConfigured() && auth.user?.uid) {
+          void saveUserFavoritesCloud(auth.user.uid, next).catch(() => undefined);
+        }
+        return next;
+      });
+    },
+    [live.recipes, auth.user?.uid]
+  );
+
   // Initialize smooth inertial scroll only on the Editorial Blog view
   useEffect(() => {
     if (routeMode !== 'site') return;
@@ -295,20 +338,6 @@ export default function App() {
       window.scrollTo({ top: y, behavior: 'smooth' });
     }
   }, []);
-
-  const handleToggleSave = useCallback(
-    (id: string) => {
-      setSavedIds((prev) => {
-        const adding = !prev.includes(id);
-        const found = live.recipes.find((r) => r.id === id);
-        if (found) {
-          trackRecipeSave({ id: found.id, title: found.title }, adding);
-        }
-        return adding ? [...prev, id] : prev.filter((item) => item !== id);
-      });
-    },
-    [live.recipes]
-  );
 
   const handleOpenSaved = useCallback(() => {
     setShowSavedOnly(true);
@@ -389,6 +418,7 @@ export default function App() {
           isBaseRecipe={live.isBaseRecipe}
           siteSettings={live.siteSettings}
           onPublishSiteSettings={live.publishSiteSettings}
+          auth={auth}
         />
       </Suspense>
     );

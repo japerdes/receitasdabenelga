@@ -7,6 +7,14 @@ import {
   RECIPES as BASE_RECIPES,
   StepGroup,
 } from '../data/benelgaData';
+import {
+  isFirebaseConfigured,
+  publishCloudCatalog,
+  saveOwnerDraftsCloud,
+  subscribeCloudCatalog,
+  subscribeCloudMedia,
+  subscribeOwnerDrafts,
+} from './firebaseCloud';
 
 export interface SiteBrandSettings {
   siteName: string;
@@ -336,7 +344,13 @@ export async function compressFileToLabWebp(
     const relPath = `images/lab/${safeSlug}_${idx}_${stamp}.webp`;
     const thumbRelPath = `images/lab/${safeSlug}_${idx}_${stamp}.thumb.webp`;
 
-    const previewDataUrl = drawScaledCanvas(img, 1280, 0.84);
+    let previewDataUrl = drawScaledCanvas(img, 1280, 0.82);
+    if (previewDataUrl.length > 680_000) {
+      previewDataUrl = drawScaledCanvas(img, 1200, 0.68);
+    }
+    if (previewDataUrl.length > 680_000) {
+      previewDataUrl = drawScaledCanvas(img, 1024, 0.54);
+    }
     const thumbDataUrl = drawScaledCanvas(img, 192, 0.78);
 
     return {
@@ -679,7 +693,7 @@ export async function testGitHubConnection(
   }
 }
 
-async function publishToGitHubPages(
+export async function publishToGitHubPages(
   cfg: GitHubPublishConfig,
   catalog: LabCatalogPayload,
   images: PendingLabImage[],
@@ -822,11 +836,11 @@ function broadcastCatalogChange(catalog: LabCatalogPayload): void {
 
 export interface PublishOutcome {
   ok: boolean;
-  mode: 'local-disk' | 'cloud-github' | 'browser-local' | 'error';
+  mode: 'firebase-cloud' | 'local-disk' | 'cloud-github' | 'browser-local' | 'error';
   message: string;
 }
 
-export function useLiveCatalog() {
+export function useLiveCatalog(authContext?: { uid: string; isOwner: boolean } | null) {
   const [catalog, setCatalog] = useState<LabCatalogPayload>(() => {
     const cached = safeLocalGet<LabCatalogPayload>(LAB_CATALOG_FALLBACK_KEY);
     return cached ? normalizeCatalogPayload(cached) : { ...EMPTY_CATALOG };
@@ -838,6 +852,44 @@ export function useLiveCatalog() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const hydratedRef = useRef(false);
+
+  // Real-time Cloud Firestore catalog & media listeners (instant updates on Website, PWA & APK)
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    const unsubCatalog = subscribeCloudCatalog(
+      (cloudCat) => {
+        const norm = normalizeCatalogPayload(cloudCat);
+        setCatalog(norm);
+        safeLocalSet(LAB_CATALOG_FALLBACK_KEY, norm);
+        void idbSet('published_catalog', norm);
+        setLastSyncedAt(norm.updatedAt);
+        setSyncStatus('synced');
+      },
+      () => undefined
+    );
+    const unsubMedia = subscribeCloudMedia((cloudMedia) => {
+      if (Object.keys(cloudMedia).length === 0) return;
+      setImageMap((prev) => {
+        const merged = { ...prev, ...cloudMedia };
+        void idbSet('local_image_blobs', merged);
+        return merged;
+      });
+    });
+    return () => {
+      unsubCatalog();
+      unsubMedia();
+    };
+  }, []);
+
+  // Sync owner's private drafts in Cloud Firestore when signed in as owner
+  useEffect(() => {
+    if (!isFirebaseConfigured() || !authContext?.isOwner || !authContext.uid) return;
+    return subscribeOwnerDrafts(authContext.uid, (cloudDrafts) => {
+      setDrafts(cloudDrafts);
+      safeLocalSet(LAB_DRAFTS_FALLBACK_KEY, cloudDrafts);
+      void idbSet('draft_recipes', cloudDrafts);
+    });
+  }, [authContext?.uid, authContext?.isOwner]);
 
   // Hydrate IndexedDB + pull latest cloud/local JSON on mount
   useEffect(() => {
@@ -955,7 +1007,29 @@ export function useLiveCatalog() {
       await idbSet('published_catalog', nextCatalog);
       broadcastCatalogChange(nextCatalog);
 
-      // 1. Try local Vite dev middleware disk write
+      // 1. Primary Cloud Transport: Real-Time Firebase Firestore (when owner is signed in with Gmail)
+      if (isFirebaseConfigured() && authContext?.isOwner) {
+        const cloudRes = await publishCloudCatalog(nextCatalog, pendingImages, onProgress);
+        // Also mirror to Vite dev disk when developing locally
+        void tryPublishToLocalDevDisk(nextCatalog, pendingImages);
+        if (cloudRes.ok) {
+          setLastSyncedAt(nextCatalog.updatedAt);
+          setSyncStatus('synced');
+          return {
+            ok: true,
+            mode: 'firebase-cloud',
+            message: 'Sincronizado automaticamente com receitasdabenelga.com, App e APK!',
+          };
+        }
+        setSyncStatus('error');
+        return {
+          ok: false,
+          mode: 'error',
+          message: `Erro ao sincronizar na cloud: ${cloudRes.error}`,
+        };
+      }
+
+      // 2. Local Vite dev middleware disk write (fallback during local offline dev)
       const devResult = await tryPublishToLocalDevDisk(nextCatalog, pendingImages);
       if (devResult?.ok) {
         setLastSyncedAt(nextCatalog.updatedAt);
@@ -963,28 +1037,7 @@ export function useLiveCatalog() {
         return {
           ok: true,
           mode: 'local-disk',
-          message: `Publicado instantaneamente no Site & App (${devResult.writtenImages ?? 0} foto(s) gravada(s) no disco local).`,
-        };
-      }
-
-      // 2. Try GitHub Pages atomic cloud publish if token configured
-      const ghCfg = loadGitHubConfig();
-      if (ghCfg.token.trim()) {
-        const ghRes = await publishToGitHubPages(ghCfg, nextCatalog, pendingImages, onProgress);
-        if (ghRes.ok) {
-          setLastSyncedAt(nextCatalog.updatedAt);
-          setSyncStatus('synced');
-          return {
-            ok: true,
-            mode: 'cloud-github',
-            message: `Publicado em direto em receitasdabenelga.com! (Commit ${ghRes.commitSha?.slice(0, 7) ?? ''})`,
-          };
-        }
-        setSyncStatus('error');
-        return {
-          ok: false,
-          mode: 'error',
-          message: `Guardado neste dispositivo, mas a publicação Cloud falhou: ${ghRes.error}`,
+          message: `Publicado localmente (${devResult.writtenImages ?? 0} foto(s) gravada(s)).`,
         };
       }
 
@@ -994,10 +1047,10 @@ export function useLiveCatalog() {
         ok: true,
         mode: 'browser-local',
         message:
-          'Publicado imediatamente no Site & App neste dispositivo! Para sincronizar para todos os visitantes em receitasdabenelga.com, ligue o Token GitHub nas Definições.',
+          'Guardado neste dispositivo. Inicie sessão com o Gmail da proprietária para sincronizar automaticamente online.',
       };
     },
-    [imageMap]
+    [imageMap, authContext?.isOwner]
   );
 
   const publishRecipe = useCallback(
@@ -1025,6 +1078,7 @@ export function useLiveCatalog() {
       }
 
       const nextCatalog: LabCatalogPayload = {
+        ...catalog,
         version: 1,
         updatedAt: now,
         customRecipes: nextCustom,
@@ -1037,10 +1091,13 @@ export function useLiveCatalog() {
       setDrafts(nextDrafts);
       safeLocalSet(LAB_DRAFTS_FALLBACK_KEY, nextDrafts);
       await idbSet('draft_recipes', nextDrafts);
+      if (isFirebaseConfigured() && authContext?.isOwner && authContext.uid) {
+        void saveOwnerDraftsCloud(authContext.uid, nextDrafts).catch(() => undefined);
+      }
 
       return persistCatalog(nextCatalog, pendingImages, onProgress);
     },
-    [catalog, drafts, persistCatalog]
+    [catalog, drafts, persistCatalog, authContext?.uid, authContext?.isOwner]
   );
 
   const toggleHideRecipe = useCallback(
@@ -1108,8 +1165,11 @@ export function useLiveCatalog() {
       setDrafts(nextDrafts);
       safeLocalSet(LAB_DRAFTS_FALLBACK_KEY, nextDrafts);
       await idbSet('draft_recipes', nextDrafts);
+      if (isFirebaseConfigured() && authContext?.isOwner && authContext.uid) {
+        void saveOwnerDraftsCloud(authContext.uid, nextDrafts).catch(() => undefined);
+      }
     },
-    [drafts]
+    [drafts, authContext?.uid, authContext?.isOwner]
   );
 
   const deleteDraft = useCallback(
@@ -1118,8 +1178,11 @@ export function useLiveCatalog() {
       setDrafts(nextDrafts);
       safeLocalSet(LAB_DRAFTS_FALLBACK_KEY, nextDrafts);
       await idbSet('draft_recipes', nextDrafts);
+      if (isFirebaseConfigured() && authContext?.isOwner && authContext.uid) {
+        void saveOwnerDraftsCloud(authContext.uid, nextDrafts).catch(() => undefined);
+      }
     },
-    [drafts]
+    [drafts, authContext?.uid, authContext?.isOwner]
   );
 
   const exportCatalogJson = useCallback(() => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,6 +13,7 @@ import {
   FlaskConical,
   ImagePlus,
   Lock,
+  LogOut,
   Play,
   Plus,
   Rocket,
@@ -30,25 +31,17 @@ import {
 } from '../../data/benelgaData';
 import {
   compressFileToLabWebp,
-  GitHubPublishConfig,
-  LAB_DEFAULT_PIN,
-  loadGitHubConfig,
-  loadLabPin,
   parseRawRecipeText,
   PendingLabImage,
   PublishOutcome,
-  saveGitHubConfig,
-  saveLabPin,
   SiteSettingsPayload,
   slugifyPortuguese,
   SyncStatus,
-  testGitHubConnection,
 } from '../../utils/catalogStore';
+import { GoogleAuthState, OWNER_EMAIL } from '../../utils/firebaseCloud';
 import { useMeasuredResults } from '../../utils/analyticsEngine';
 import { toThumb } from '../../utils/media';
 import { extractStepSmartTimer, formatSmartQuantity } from '../../utils/smartKitchen';
-
-const LAB_SESSION_KEY = 'benelga_lab_unlocked_v1';
 
 const ORIGINAL_PHOTO_PRESETS = [
   'images/benelga/rabanadas-1.webp',
@@ -107,6 +100,7 @@ interface OwnerLabStudioProps {
   ) => Promise<PublishOutcome>;
   onGoToSite: () => void;
   onGoToApp: () => void;
+  auth: GoogleAuthState;
 }
 
 function createEmptyRecipe(nextNum: number): Recipe {
@@ -160,24 +154,15 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
   onPublishSiteSettings,
   onGoToSite,
   onGoToApp,
+  auth,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const growthMetrics = useMeasuredResults(true);
   const [adsDraft, setAdsDraft] = useState(() => ({ ...siteSettings.ads }));
   const [adsMsg, setAdsMsg] = useState('');
-
-  // PIN Lock Gate
-  const [unlocked, setUnlocked] = useState(() => {
-    try {
-      return sessionStorage.getItem(LAB_SESSION_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [pinEntry, setPinEntry] = useState('');
-  const [pinError, setPinError] = useState('');
-  const [showPinHint, setShowPinHint] = useState(false);
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
+  const lastAutoSyncSignatureRef = useRef('');
 
   // Mobile column switcher
   const [mobilePane, setMobilePane] = useState<'list' | 'editor' | 'preview'>('editor');
@@ -202,9 +187,6 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
   const [publishing, setPublishing] = useState(false);
   const [statusMsg, setStatusMsg] = useState<PublishOutcome | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [ghCfg, setGhCfg] = useState<GitHubPublishConfig>(() => loadGitHubConfig());
-  const [ghTestMsg, setGhTestMsg] = useState<string>('');
-  const [newPin, setNewPin] = useState('');
   const [hashtagsRaw, setHashtagsRaw] = useState(() => editing.hashtags.join(' '));
 
   const visibleList = useMemo(() => {
@@ -219,75 +201,176 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
     return source.filter((r) => r.title.toLowerCase().includes(q));
   }, [allRecipes, drafts, hiddenIds, listTab, listSearch]);
 
-  const handleUnlock = (e: React.FormEvent) => {
-    e.preventDefault();
-    const expected = loadLabPin();
-    if (pinEntry.trim() === expected) {
-      setUnlocked(true);
-      setPinError('');
-      try {
-        sessionStorage.setItem(LAB_SESSION_KEY, '1');
-      } catch {
-        // ignore
-      }
-    } else {
-      setPinError('PIN incorreto. Tente novamente.');
-    }
-  };
+  // Automatic real-time cloud sync when owner edits any published recipe
+  useEffect(() => {
+    if (!auth.isOwner || !autoSyncEnabled || !editing.title.trim()) return;
+    if (pendingImages.length > 0) return; // wait for manual Publish or immediate photo upload handler
+    const alreadyPublished = allRecipes.some((r) => r.id === editing.id);
+    if (!alreadyPublished) return;
 
-  if (!unlocked) {
+    const cleanTags = hashtagsRaw
+      .split(/\s+/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((t) => (t.startsWith('#') ? t : `#${t}`));
+
+    const payloadSignature = JSON.stringify({ editing, cleanTags });
+    if (!lastAutoSyncSignatureRef.current) {
+      lastAutoSyncSignatureRef.current = payloadSignature;
+      return;
+    }
+    if (payloadSignature === lastAutoSyncSignatureRef.current) return;
+
+    const timerId = window.setTimeout(async () => {
+      const cleanIngGroups: IngredientGroup[] = editing.ingredientGroups
+        .map((g) => ({
+          title: g.title.trim() || 'Ingredientes',
+          items: g.items.filter((it) => it.item.trim().length > 0),
+        }))
+        .filter((g) => g.items.length > 0);
+
+      const cleanStepGroups: StepGroup[] = editing.stepGroups
+        .map((g) => ({
+          title: g.title?.trim() || 'Modo de Preparo',
+          steps: g.steps.map((s) => s.trim()).filter(Boolean),
+        }))
+        .filter((g) => g.steps.length > 0);
+
+      const toSync: Recipe = {
+        ...editing,
+        title: editing.title.trim(),
+        shortTitle: editing.shortTitle.trim() || editing.title.trim().slice(0, 28),
+        subtitle: editing.subtitle.trim() || editing.title.trim(),
+        hashtags: cleanTags,
+        ingredientGroups: cleanIngGroups,
+        stepGroups: cleanStepGroups,
+        images:
+          editing.images.length > 0 ? editing.images : ['images/benelga/gallery-nov20.webp'],
+        alt: editing.alt.trim() || `Fotografia de ${editing.title.trim()}`,
+        verbatimQuote: editing.verbatimQuote?.trim() || undefined,
+        servingTip: editing.servingTip?.trim() || undefined,
+      };
+      lastAutoSyncSignatureRef.current = payloadSignature;
+      await onPublishRecipe(toSync, []);
+    }, 1400);
+
+    return () => window.clearTimeout(timerId);
+  }, [editing, hashtagsRaw, autoSyncEnabled, auth.isOwner, pendingImages.length, allRecipes, onPublishRecipe]);
+
+  if (auth.authLoading) {
     return (
       <div className="lab-wrap">
-        <form className="lab-pin-gate" onSubmit={handleUnlock}>
+        <div className="lab-pin-gate">
+          <span className="lab-pin-icon">
+            <FlaskConical size={28} />
+          </span>
+          <h2>A verificar conta Google…</h2>
+          <p>A ligar ao Estúdio da Benelga com segurança.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!auth.user) {
+    return (
+      <div className="lab-wrap">
+        <div className="lab-pin-gate">
           <span className="lab-pin-icon">
             <Lock size={28} />
           </span>
-          <h2>Laboratório da Benelga</h2>
+          <h2>Estúdio • Receitas da Benelga</h2>
           <p>
-            Área exclusiva da proprietária para criar, testar e publicar receitas diretamente no
-            site e na aplicação.
+            Inicie sessão com o Gmail da proprietária (<strong>{OWNER_EMAIL}</strong>) para editar
+            receitas e sincronizar tudo automaticamente com o site e a APK.
           </p>
-          <input
-            type="password"
-            inputMode="numeric"
-            maxLength={8}
-            className="lab-pin-input"
-            value={pinEntry}
-            onChange={(e) => setPinEntry(e.target.value)}
-            placeholder="••••"
-            aria-label="PIN de acesso ao Laboratório"
-            autoFocus
-          />
-          {pinError && (
-            <span style={{ color: '#d94d32', fontSize: '0.84rem', fontWeight: 600 }}>
-              {pinError}
-            </span>
-          )}
-          <button type="submit" className="kapp-btn-coral" style={{ width: '100%' }}>
-            <FlaskConical size={16} />
-            <span>Entrar no Laboratório</span>
-          </button>
-
           <button
             type="button"
-            className="kapp-chip"
-            onClick={() => setShowPinHint((v) => !v)}
+            className="kapp-btn-ghost"
+            onClick={() => void auth.signIn()}
+            disabled={!auth.isConfigured}
+            style={{
+              width: '100%',
+              padding: '0.82rem 1.2rem',
+              borderColor: 'rgba(22, 21, 20, 0.18)',
+              boxShadow: '0 10px 24px -14px rgba(22, 21, 20, 0.25)',
+            }}
           >
-            {showPinHint ? 'Ocultar dica de acesso' : 'Dica de primeiro acesso'}
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+              />
+            </svg>
+            <span>Continuar com o Google</span>
           </button>
-          {showPinHint && (
-            <div className="lab-pin-hint">
-              PIN padrão inicial: <strong>{LAB_DEFAULT_PIN}</strong> (ano de fundação da página) —
-              pode alterá-lo nas Definições dentro do Laboratório.
-            </div>
+          {!auth.isConfigured && (
+            <small style={{ color: '#c9432a', fontSize: '0.78rem' }}>
+              A configuração Firebase Cloud ainda está a ser concluída.
+            </small>
           )}
-        </form>
+          {auth.authError && (
+            <span style={{ color: '#d94d32', fontSize: '0.82rem', fontWeight: 600 }}>
+              {auth.authError}
+            </span>
+          )}
+          <button type="button" className="kapp-chip" onClick={onGoToApp}>
+            Voltar à App Pública
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!auth.isOwner) {
+    return (
+      <div className="lab-wrap">
+        <div className="lab-pin-gate">
+          <span className="lab-pin-icon">
+            <Lock size={28} />
+          </span>
+          <h2>Conta sem permissão de edição</h2>
+          <p>
+            Entrou como <strong>{auth.user.email}</strong>. Apenas a conta oficial da proprietária
+            (<strong>{OWNER_EMAIL}</strong>) pode alterar e sincronizar o site.
+          </p>
+          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="kapp-btn-coral"
+              onClick={async () => {
+                await auth.signOut();
+                await auth.signIn();
+              }}
+            >
+              Trocar de conta Google
+            </button>
+            <button type="button" className="kapp-btn-ghost" onClick={onGoToApp}>
+              Abrir App Pública
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
 
   const selectForEdit = (rec: Recipe) => {
     const clone = structuredClone(rec);
+    lastAutoSyncSignatureRef.current = JSON.stringify({
+      editing: clone,
+      cleanTags: clone.hashtags.map((t) => (t.startsWith('#') ? t : `#${t}`)),
+    });
     setEditing(clone);
     setHashtagsRaw(clone.hashtags.join(' '));
     setPendingImages([]);
@@ -478,13 +561,22 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
             }`}
           >
             {syncStatus === 'synced'
-              ? 'Sincronizado ✓'
+              ? 'Sincronizado na Cloud ✓'
               : syncStatus === 'syncing'
-                ? 'A publicar…'
+                ? 'A sincronizar…'
                 : syncStatus === 'local-only'
                   ? 'Modo Local'
                   : 'Pronto'}
           </span>
+          <button
+            type="button"
+            className={`kapp-chip ${autoSyncEnabled ? 'is-active' : ''}`}
+            onClick={() => setAutoSyncEnabled((v) => !v)}
+            title="Sincroniza automaticamente cada edição com o site e a APK"
+          >
+            <Sparkles size={13} />
+            <span>{autoSyncEnabled ? 'Auto-Sync: ON' : 'Auto-Sync: OFF'}</span>
+          </button>
           <button type="button" className="kapp-btn-ghost" onClick={handleNewRecipe}>
             <Plus size={15} />
             <span>Nova Receita</span>
@@ -1561,76 +1653,25 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
             </div>
           )}
 
-          {/* Settings / Cloud GitHub Pages Token & Backup */}
+          {/* Settings / Connected Account, Analytics & Backup */}
           {showSettings && (
             <div className="lab-settings-drawer">
               <strong style={{ fontFamily: 'var(--font-display)', fontSize: '0.92rem' }}>
-                Ligação Cloud (GitHub Pages)
+                Conta Ligada (Auto-Sync Cloud)
               </strong>
-              <small style={{ color: 'var(--kapp-ink-muted)', fontSize: '0.74rem', lineHeight: 1.4 }}>
-                Guardado apenas neste navegador. Use um token Fine-Grained com permissão{' '}
-                <strong>Contents: Read and Write</strong> em{' '}
-                <code>japerdes/receitasdabenelga</code>.
+              <small style={{ color: 'var(--kapp-ink-muted)', fontSize: '0.76rem', lineHeight: 1.4 }}>
+                Sessão iniciada como <strong>{auth.user.email}</strong>. Todas as alterações
+                sincronizam automaticamente com <code>receitasdabenelga.com</code>, App e APK.
               </small>
-              <div className="kapp-field">
-                <label htmlFor="lab-gh-tok">Token GitHub</label>
-                <input
-                  id="lab-gh-tok"
-                  type="password"
-                  value={ghCfg.token}
-                  onChange={(e) => setGhCfg((p) => ({ ...p, token: e.target.value }))}
-                  placeholder="github_pat_..."
-                />
-              </div>
-              <div style={{ display: 'flex', gap: '0.4rem' }}>
-                <button
-                  type="button"
-                  className="kapp-btn-mint"
-                  style={{ padding: '0.44rem 0.85rem', fontSize: '0.78rem', flex: 1 }}
-                  onClick={async () => {
-                    saveGitHubConfig(ghCfg);
-                    const r = await testGitHubConnection(ghCfg);
-                    setGhTestMsg(r.message);
-                  }}
-                >
-                  Guardar &amp; Testar
-                </button>
-              </div>
-              {ghTestMsg && (
-                <small style={{ fontSize: '0.74rem', color: 'var(--kapp-ink-soft)' }}>
-                  {ghTestMsg}
-                </small>
-              )}
-
-              <div style={{ borderTop: '1px dashed var(--kapp-border)', paddingTop: '0.65rem' }}>
-                <div className="kapp-field">
-                  <label htmlFor="lab-new-pin">Alterar PIN de Acesso</label>
-                  <div style={{ display: 'flex', gap: '0.4rem' }}>
-                    <input
-                      id="lab-new-pin"
-                      type="password"
-                      inputMode="numeric"
-                      placeholder="Novo PIN"
-                      value={newPin}
-                      onChange={(e) => setNewPin(e.target.value)}
-                      style={{ flex: 1 }}
-                    />
-                    <button
-                      type="button"
-                      className="kapp-chip"
-                      onClick={() => {
-                        if (newPin.trim().length >= 4) {
-                          saveLabPin(newPin.trim());
-                          setNewPin('');
-                          setGhTestMsg('PIN atualizado com sucesso!');
-                        }
-                      }}
-                    >
-                      OK
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <button
+                type="button"
+                className="kapp-chip"
+                onClick={() => void auth.signOut()}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                <LogOut size={13} />
+                <span>Terminar sessão Google</span>
+              </button>
 
               <div style={{ borderTop: '1px dashed var(--kapp-border)', paddingTop: '0.65rem' }}>
                 <strong style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: '0.86rem', marginBottom: '0.35rem' }}>

@@ -5,3 +5,14 @@ dist/
 .env.local
 .env.*.local
 *.log
+
+# Android APK build outputs & private signing keystores (NEVER commit)
+*.jks
+*.keystore
+keystore.properties
+android-apk/.gradle/
+android-apk/build/
+android-apk/app/build/
+android-apk/local.properties
+android-apk/keystore/
+android-apk/app/google-services.json

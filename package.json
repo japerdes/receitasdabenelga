@@ -10,6 +10,7 @@
     "deploy": "npm run build && node scripts/deploy-gh-pages.mjs"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "gsap": "^3.12.5",
     "lenis": "^1.1.18",
     "lucide-react": "^0.468.0",

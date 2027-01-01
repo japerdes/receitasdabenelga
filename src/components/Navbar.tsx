@@ -12,6 +12,7 @@ import {
   Mail,
   Menu,
   MessageCircle,
+  Smartphone,
   Sparkles,
   X,
   Youtube,
@@ -413,9 +414,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                 >
                   <FlaskConical size={15} />
-                  <span>Laboratório (Proprietária)</span>
+                  <span>Laboratório (Gmail)</span>
                 </button>
               )}
+              <a
+                href="./downloads/Receitas-da-Benelga.apk"
+                download="Receitas-da-Benelga.apk"
+                className="btn-secondary mnav-drawer-saved"
+                style={{ justifyContent: 'center' }}
+              >
+                <Smartphone size={15} />
+                <span>Descarregar APK Android</span>
+              </a>
               <button
                 type="button"
                 className="btn-primary mnav-drawer-saved"

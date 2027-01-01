@@ -6,7 +6,9 @@ import {
   Download,
   FlaskConical,
   Home,
+  LogOut,
   Search,
+  Smartphone,
   Timer,
 } from 'lucide-react';
 import { PAGE_INFO, Recipe } from '../../data/benelgaData';
@@ -16,6 +18,7 @@ import {
   SiteSettingsPayload,
   SyncStatus,
 } from '../../utils/catalogStore';
+import { GoogleAuthState } from '../../utils/firebaseCloud';
 import { toThumb } from '../../utils/media';
 import { formatCountdown, playTimerChime } from '../../utils/smartKitchen';
 import { KitchenPublicApp, PublicAppTab } from './KitchenPublicApp';
@@ -52,6 +55,7 @@ interface BenelgaAppShellProps {
     pendingImages?: PendingLabImage[],
     onProgress?: (msg: string) => void
   ) => Promise<PublishOutcome>;
+  auth: GoogleAuthState;
 }
 
 interface BeforeInstallPromptEvent extends Event {
@@ -79,6 +83,7 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
   isBaseRecipe,
   siteSettings,
   onPublishSiteSettings,
+  auth,
 }) => {
   const [appTab, setAppTab] = useState<PublicAppTab>('discover');
   const [playerResetKey, setPlayerResetKey] = useState(0);
@@ -193,7 +198,50 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
             </button>
           )}
 
-          {installPrompt && (
+          {!auth.isNativeApk && (
+            <a
+              href="./downloads/Receitas-da-Benelga.apk"
+              download="Receitas-da-Benelga.apk"
+              className="kapp-install-btn"
+              title="Descarregar aplicação Android (.apk)"
+            >
+              <Smartphone size={13} />
+              <span>APK</span>
+            </a>
+          )}
+
+          {auth.user ? (
+            <button
+              type="button"
+              className="kapp-back-btn"
+              onClick={() => void auth.signOut()}
+              title={`Sessão iniciada como ${auth.user.email} — clicar para sair`}
+              style={{ padding: '0.32rem 0.72rem 0.32rem 0.38rem' }}
+            >
+              {auth.user.photoURL && (
+                <img
+                  src={auth.user.photoURL}
+                  alt={auth.user.displayName || 'Google'}
+                  style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover' }}
+                />
+              )}
+              <span>{auth.user.displayName?.split(' ')[0] || 'Conta'}</span>
+              <LogOut size={12} />
+            </button>
+          ) : (
+            auth.isConfigured && (
+              <button
+                type="button"
+                className="kapp-back-btn"
+                onClick={() => void auth.signIn()}
+                title="Entrar com Google / Gmail"
+              >
+                <span>Entrar</span>
+              </button>
+            )
+          )}
+
+          {installPrompt && !auth.isNativeApk && (
             <button
               type="button"
               className="kapp-install-btn"
@@ -263,6 +311,7 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
             setAppTab('discover');
             onModeChange('app');
           }}
+          auth={auth}
         />
       )}
 
