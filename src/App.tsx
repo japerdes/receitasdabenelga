@@ -151,6 +151,18 @@ export default function App() {
     });
   }, [selectedRecipe?.id]);
 
+  // Track album photo publication views when opened in lightbox
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const photo = PHOTO_ARCHIVE[lightboxIndex];
+    if (!photo) return;
+    trackRecipeView({
+      id: `foto-${photo.id}`,
+      title: photo.title,
+      category: 'album',
+    });
+  }, [lightboxIndex]);
+
   // Debounced search event tracking
   useEffect(() => {
     if (searchQuery.trim().length < 3) return;
@@ -254,7 +266,10 @@ export default function App() {
         const adding = !prev.includes(id);
         const found = live.recipes.find((r) => r.id === id);
         if (found) {
-          trackRecipeSave({ id: found.id, title: found.title }, adding);
+          trackRecipeSave(
+            { id: found.id, title: found.title, category: found.category },
+            adding
+          );
         }
         const next = adding ? [...prev, id] : prev.filter((item) => item !== id);
         if (isFirebaseConfigured() && auth.user?.uid) {

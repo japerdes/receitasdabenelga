@@ -16,6 +16,7 @@ import {
   doc,
   Firestore,
   getFirestore,
+  increment,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
@@ -461,4 +462,248 @@ export async function saveUserFavoritesCloud(uid: string, savedIds: string[]): P
     savedIds: savedIds.slice(0, 500),
     updatedAt: new Date().toISOString(),
   });
+}
+
+// ---------------- Aggregated PII-Free Audience Telemetry & Owner Stats ----------------
+
+export interface SiteStatsCounters {
+  visits: number;
+  pageViews: number;
+  siteVisits: number;
+  appVisits: number;
+  postViews: number;
+  likes: number;
+  shares: number;
+  contacts: number;
+  updatedAt?: string;
+}
+
+export interface DailySiteStats extends SiteStatsCounters {
+  dayId: string;
+}
+
+export interface RecipeCloudStats {
+  recipeId: string;
+  title?: string;
+  category?: string;
+  views: number;
+  likes: number;
+  shares: number;
+  updatedAt?: string;
+}
+
+export const EMPTY_SITE_COUNTERS: SiteStatsCounters = {
+  visits: 0,
+  pageViews: 0,
+  siteVisits: 0,
+  appVisits: 0,
+  postViews: 0,
+  likes: 0,
+  shares: 0,
+  contacts: 0,
+};
+
+function toSafeCount(val: unknown): number {
+  return typeof val === 'number' && Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+}
+
+function normalizeSiteCounters(raw?: Record<string, unknown>): SiteStatsCounters {
+  if (!raw) return { ...EMPTY_SITE_COUNTERS };
+  return {
+    visits: toSafeCount(raw.visits),
+    pageViews: toSafeCount(raw.pageViews),
+    siteVisits: toSafeCount(raw.siteVisits),
+    appVisits: toSafeCount(raw.appVisits),
+    postViews: toSafeCount(raw.postViews),
+    likes: toSafeCount(raw.likes),
+    shares: toSafeCount(raw.shares),
+    contacts: toSafeCount(raw.contacts),
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined,
+  };
+}
+
+export async function recordCloudSiteCounter(
+  deltas: Partial<Omit<SiteStatsCounters, 'updatedAt'>>,
+  dayId: string
+): Promise<void> {
+  const services = getFirebaseServices();
+  if (!services || !/^\d{4}-\d{2}-\d{2}$/.test(dayId)) return;
+
+  const payload: Record<string, unknown> = {};
+  const keys: Array<keyof Omit<SiteStatsCounters, 'updatedAt'>> = [
+    'visits',
+    'pageViews',
+    'siteVisits',
+    'appVisits',
+    'postViews',
+    'likes',
+    'shares',
+    'contacts',
+  ];
+  let hasDelta = false;
+  for (const key of keys) {
+    const val = deltas[key];
+    if (typeof val === 'number' && Number.isInteger(val) && val > 0 && val <= 5) {
+      payload[key] = increment(val);
+      hasDelta = true;
+    }
+  }
+  if (!hasDelta) return;
+  payload.updatedAt = new Date().toISOString();
+
+  try {
+    await Promise.all([
+      setDoc(doc(services.db, 'site_stats_global', 'totals'), payload, { merge: true }),
+      setDoc(doc(services.db, 'site_stats_daily', dayId), payload, { merge: true }),
+    ]);
+  } catch {
+    // Silent fire-and-forget so offline/adblock visitors never see errors
+  }
+}
+
+export async function recordCloudRecipeCounter(
+  recipe: { id: string; title?: string; category?: string },
+  field: 'views' | 'likes' | 'shares'
+): Promise<void> {
+  const services = getFirebaseServices();
+  if (!services || !recipe.id) return;
+  const docId = recipe.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+  if (!docId) return;
+
+  const payload: Record<string, unknown> = {
+    [field]: increment(1),
+    updatedAt: new Date().toISOString(),
+  };
+  if (recipe.title && recipe.title.trim()) {
+    payload.title = recipe.title.trim().slice(0, 180);
+  }
+  if (recipe.category && recipe.category.trim()) {
+    payload.category = recipe.category.trim().slice(0, 40);
+  }
+
+  try {
+    await setDoc(doc(services.db, 'recipe_stats', docId), payload, { merge: true });
+  } catch {
+    // Silent fire-and-forget
+  }
+}
+
+export function subscribeOwnerAudienceStats(
+  onData: (payload: {
+    totals: SiteStatsCounters;
+    daily: DailySiteStats[];
+    recipes: Record<string, RecipeCloudStats>;
+  }) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const services = getFirebaseServices();
+  if (!services) return () => undefined;
+
+  let totals: SiteStatsCounters = { ...EMPTY_SITE_COUNTERS };
+  let daily: DailySiteStats[] = [];
+  let recipes: Record<string, RecipeCloudStats> = {};
+
+  const emit = () => {
+    onData({ totals, daily, recipes });
+  };
+
+  const unsubTotals = onSnapshot(
+    doc(services.db, 'site_stats_global', 'totals'),
+    (snap) => {
+      totals = snap.exists()
+        ? normalizeSiteCounters(snap.data() as Record<string, unknown>)
+        : { ...EMPTY_SITE_COUNTERS };
+      emit();
+    },
+    (err) => onError?.(err)
+  );
+
+  const unsubDaily = onSnapshot(
+    collection(services.db, 'site_stats_daily'),
+    (snap) => {
+      const next: DailySiteStats[] = [];
+      snap.forEach((d) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d.id)) return;
+        next.push({
+          dayId: d.id,
+          ...normalizeSiteCounters(d.data() as Record<string, unknown>),
+        });
+      });
+      next.sort((a, b) => a.dayId.localeCompare(b.dayId));
+      daily = next;
+      emit();
+    },
+    (err) => onError?.(err)
+  );
+
+  const unsubRecipes = onSnapshot(
+    collection(services.db, 'recipe_stats'),
+    (snap) => {
+      const next: Record<string, RecipeCloudStats> = {};
+      snap.forEach((d) => {
+        const data = d.data() as Record<string, unknown>;
+        next[d.id] = {
+          recipeId: d.id,
+          title: typeof data.title === 'string' ? data.title : undefined,
+          category: typeof data.category === 'string' ? data.category : undefined,
+          views: toSafeCount(data.views),
+          likes: toSafeCount(data.likes),
+          shares: toSafeCount(data.shares),
+          updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
+        };
+      });
+      recipes = next;
+      emit();
+    },
+    (err) => onError?.(err)
+  );
+
+  return () => {
+    unsubTotals();
+    unsubDaily();
+    unsubRecipes();
+  };
+}
+
+export async function shareContentUniversal(
+  title: string,
+  text: string,
+  fallbackWhatsAppText?: string
+): Promise<'native' | 'web-share' | 'whatsapp' | 'clipboard'> {
+  try {
+    if (isRunningInNativeApk() && typeof window.BenelgaNative?.shareText === 'function') {
+      window.BenelgaNative.shareText(title, text);
+      return 'native';
+    }
+  } catch {
+    // fallback
+  }
+
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await navigator.share({ title, text });
+      return 'web-share';
+    }
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return 'web-share';
+    }
+  }
+
+  try {
+    const waText = fallbackWhatsAppText || text;
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(waText)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+    return 'whatsapp';
+  } catch {
+    try {
+      await navigator.clipboard?.writeText(text);
+    } catch {
+      // ignore
+    }
+    return 'clipboard';
+  }
 }

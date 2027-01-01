@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SiteAdsSettings } from './catalogStore';
+import { recordCloudRecipeCounter, recordCloudSiteCounter } from './firebaseCloud';
 
 export const UTM_STORAGE_KEY = 'benelga_utm_attribution_v1';
 export const METRICS_LEDGER_KEY = 'benelga_metrics_ledger_v1';
@@ -420,8 +421,74 @@ function appendLedgerEvent(
 
 // ---------------- Public Tracking API ----------------
 
+const SESSION_VISIT_KEY = 'benelga_session_visit_v1';
+const SESSION_SITE_KEY = 'benelga_session_site_v1';
+const SESSION_APP_KEY = 'benelga_session_app_v1';
+const SESSION_VIEWED_IDS_KEY = 'benelga_viewed_ids_v1';
+const LOCAL_LIKED_ONCE_KEY = 'benelga_liked_once_v1';
+
+let lastPageViewPath = '';
+let lastPageViewTs = 0;
+const shareCooldownMap = new Map<string, number>();
+
+function readStringSet(storage: Storage | undefined, key: string): Set<string> {
+  if (!storage) return new Set();
+  try {
+    const raw = storage.getItem(key);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeStringSet(storage: Storage | undefined, key: string, set: Set<string>): void {
+  if (!storage) return;
+  try {
+    storage.setItem(key, JSON.stringify(Array.from(set).slice(-300)));
+  } catch {
+    // ignore
+  }
+}
+
 export function trackPageView(path: string, title: string): void {
   if (typeof window === 'undefined') return;
+  // Never inflate visitor counts with owner admin/lab navigation
+  if (path.toLowerCase().includes('laboratorio')) return;
+
+  const nowMs = Date.now();
+  const isStrictDup = lastPageViewPath === path && nowMs - lastPageViewTs < 1500;
+  lastPageViewPath = path;
+  lastPageViewTs = nowMs;
+
+  if (!isStrictDup) {
+    const deltas: Partial<{
+      visits: number;
+      pageViews: number;
+      siteVisits: number;
+      appVisits: number;
+    }> = { pageViews: 1 };
+
+    try {
+      if (!sessionStorage.getItem(SESSION_VISIT_KEY)) {
+        sessionStorage.setItem(SESSION_VISIT_KEY, '1');
+        deltas.visits = 1;
+      }
+      if (path === '/' && !sessionStorage.getItem(SESSION_SITE_KEY)) {
+        sessionStorage.setItem(SESSION_SITE_KEY, '1');
+        deltas.siteVisits = 1;
+      }
+      if (path === '/#app' && !sessionStorage.getItem(SESSION_APP_KEY)) {
+        sessionStorage.setItem(SESSION_APP_KEY, '1');
+        deltas.appVisits = 1;
+      }
+    } catch {
+      // ignore sessionStorage restrictions
+    }
+
+    void recordCloudSiteCounter(deltas, toIsoDate(new Date()));
+  }
+
   try {
     if (window.gtag && activeAdsRuntime.ga4Id) {
       window.gtag('event', 'page_view', {
@@ -438,12 +505,31 @@ export function trackPageView(path: string, title: string): void {
 }
 
 export function trackRecipeView(recipe: { id: string; title: string; category: string }): void {
-  if (typeof window === 'undefined') return;
-  appendLedgerEvent({
-    kind: 'recipe_view',
-    recipeId: recipe.id,
-    recipeTitle: recipe.title,
-  });
+  if (typeof window === 'undefined' || !recipe.id) return;
+
+  let isNewInSession = true;
+  try {
+    const viewed = readStringSet(window.sessionStorage, SESSION_VIEWED_IDS_KEY);
+    if (viewed.has(recipe.id)) {
+      isNewInSession = false;
+    } else {
+      viewed.add(recipe.id);
+      writeStringSet(window.sessionStorage, SESSION_VIEWED_IDS_KEY, viewed);
+    }
+  } catch {
+    // fallback: count
+  }
+
+  if (isNewInSession) {
+    appendLedgerEvent({
+      kind: 'recipe_view',
+      recipeId: recipe.id,
+      recipeTitle: recipe.title,
+    });
+    void recordCloudSiteCounter({ postViews: 1 }, toIsoDate(new Date()));
+    void recordCloudRecipeCounter(recipe, 'views');
+  }
+
   try {
     if (window.gtag && activeAdsRuntime.ga4Id) {
       window.gtag('event', 'view_item', {
@@ -470,15 +556,34 @@ export function trackRecipeView(recipe: { id: string; title: string; category: s
 }
 
 export function trackRecipeSave(
-  recipe: { id: string; title: string },
+  recipe: { id: string; title: string; category?: string },
   saved: boolean
 ): void {
-  if (typeof window === 'undefined' || !saved) return;
-  appendLedgerEvent({
-    kind: 'recipe_save',
-    recipeId: recipe.id,
-    recipeTitle: recipe.title,
-  });
+  if (typeof window === 'undefined' || !saved || !recipe.id) return;
+
+  let firstLikeOnDevice = true;
+  try {
+    const liked = readStringSet(window.localStorage, LOCAL_LIKED_ONCE_KEY);
+    if (liked.has(recipe.id)) {
+      firstLikeOnDevice = false;
+    } else {
+      liked.add(recipe.id);
+      writeStringSet(window.localStorage, LOCAL_LIKED_ONCE_KEY, liked);
+    }
+  } catch {
+    // fallback: count
+  }
+
+  if (firstLikeOnDevice) {
+    appendLedgerEvent({
+      kind: 'recipe_save',
+      recipeId: recipe.id,
+      recipeTitle: recipe.title,
+    });
+    void recordCloudSiteCounter({ likes: 1 }, toIsoDate(new Date()));
+    void recordCloudRecipeCounter(recipe, 'likes');
+  }
+
   try {
     if (window.gtag && activeAdsRuntime.ga4Id) {
       window.gtag('event', 'add_to_wishlist', {
@@ -489,6 +594,39 @@ export function trackRecipeSave(
       window.fbq('track', 'AddToWishlist', {
         content_ids: [recipe.id],
         content_name: recipe.title,
+      });
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function trackRecipeShare(
+  recipe: { id: string; title: string; category?: string },
+  method = 'share'
+): void {
+  if (typeof window === 'undefined' || !recipe.id) return;
+
+  const nowMs = Date.now();
+  const prev = shareCooldownMap.get(recipe.id) ?? 0;
+  if (nowMs - prev < 3000) return;
+  shareCooldownMap.set(recipe.id, nowMs);
+
+  appendLedgerEvent({
+    kind: 'share',
+    recipeId: recipe.id,
+    recipeTitle: recipe.title,
+    intent: method,
+  });
+  void recordCloudSiteCounter({ shares: 1 }, toIsoDate(new Date()));
+  void recordCloudRecipeCounter(recipe, 'shares');
+
+  try {
+    if (window.gtag && activeAdsRuntime.ga4Id) {
+      window.gtag('event', 'share', {
+        content_type: 'recipe',
+        item_id: recipe.id,
+        method,
       });
     }
   } catch {
@@ -530,6 +668,8 @@ export function trackLeadConversion(payload: {
   });
 
   if (payload.isTest) return;
+
+  void recordCloudSiteCounter({ contacts: 1 }, toIsoDate(new Date()));
 
   try {
     if (window.fbq && activeAdsRuntime.metaPixelId) {

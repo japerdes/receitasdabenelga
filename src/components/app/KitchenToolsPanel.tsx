@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Recipe } from '../../data/benelgaData';
+import { trackRecipeShare } from '../../utils/analyticsEngine';
 import {
   formatCountdown,
   formatSmartQuantity,
@@ -655,6 +656,16 @@ export const KitchenToolsPanel: React.FC<KitchenToolsPanelProps> = ({
                 target="_blank"
                 rel="noreferrer"
                 className="kapp-btn-mint"
+                onClick={() =>
+                  trackRecipeShare(
+                    {
+                      id: 'lista-compras-app',
+                      title: 'Lista de Compras da App',
+                      category: 'utensilios',
+                    },
+                    'tools_shopping_whatsapp'
+                  )
+                }
               >
                 <MessageCircle size={14} />
                 <span>WhatsApp</span>

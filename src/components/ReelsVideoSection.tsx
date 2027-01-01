@@ -15,6 +15,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { LONG_VIDEOS, PAGE_INFO, REELS_SHOWCASE } from '../data/benelgaData';
+import { trackRecipeView } from '../utils/analyticsEngine';
 import { toThumb } from '../utils/media';
 
 const STORY_DURATION_MS = 5500;
@@ -317,6 +318,13 @@ export const ReelsVideoSection: React.FC = () => {
                   target="_blank"
                   rel="noreferrer"
                   className="vstudio-watch-btn"
+                  onClick={() =>
+                    trackRecipeView({
+                      id: `video-${activeReel.id}`,
+                      title: activeReel.title,
+                      category: 'video',
+                    })
+                  }
                 >
                   <Play size={15} fill="currentColor" />
                   <span>Assistir Reel Original</span>
@@ -367,6 +375,13 @@ export const ReelsVideoSection: React.FC = () => {
                   target="_blank"
                   rel="noreferrer"
                   className="open-recipe-pill"
+                  onClick={() =>
+                    trackRecipeView({
+                      id: `video-${activeReel.id}`,
+                      title: activeReel.title,
+                      category: 'video',
+                    })
+                  }
                 >
                   <span>Abrir no Facebook</span>
                   <ExternalLink size={13} />
@@ -439,6 +454,13 @@ export const ReelsVideoSection: React.FC = () => {
                 target="_blank"
                 rel="noreferrer"
                 className="vstudio-ep-card"
+                onClick={() =>
+                  trackRecipeView({
+                    id: `video-${vid.id}`,
+                    title: vid.title,
+                    category: 'video',
+                  })
+                }
               >
                 <div className="vstudio-ep-media">
                   <img src={vid.image} alt={vid.title} loading="lazy" decoding="async" />

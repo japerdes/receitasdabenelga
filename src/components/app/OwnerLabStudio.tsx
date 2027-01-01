@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
   Check,
   ChevronDown,
   ChevronUp,
@@ -42,6 +43,7 @@ import { GoogleAuthState } from '../../utils/firebaseCloud';
 import { useMeasuredResults } from '../../utils/analyticsEngine';
 import { toThumb } from '../../utils/media';
 import { extractStepSmartTimer, formatSmartQuantity } from '../../utils/smartKitchen';
+import { OwnerAudiencePanel } from './OwnerAudiencePanel';
 
 const ORIGINAL_PHOTO_PRESETS = [
   'images/benelga/rabanadas-1.webp',
@@ -164,6 +166,8 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
   const lastAutoSyncSignatureRef = useRef('');
 
+  // Studio view switcher (Workbench vs. Owner-only real-time Audience Statistics)
+  const [studioView, setStudioView] = useState<'workbench' | 'analytics'>('workbench');
   // Mobile column switcher
   const [mobilePane, setMobilePane] = useState<'list' | 'editor' | 'preview'>('editor');
 
@@ -549,6 +553,28 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
         </div>
 
         <div className="lab-header-actions">
+          <div className="lab-view-switch" role="tablist" aria-label="Secção do Estúdio">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioView === 'workbench'}
+              className={`kapp-chip ${studioView === 'workbench' ? 'is-active' : ''}`}
+              onClick={() => setStudioView('workbench')}
+            >
+              <FlaskConical size={13} />
+              <span>Bancada de Receitas</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioView === 'analytics'}
+              className={`kapp-chip ${studioView === 'analytics' ? 'is-active' : ''}`}
+              onClick={() => setStudioView('analytics')}
+            >
+              <BarChart3 size={13} />
+              <span>Estatísticas</span>
+            </button>
+          </div>
           <span
             className={`lab-sync-pill ${
               syncStatus === 'error' ? 'is-err' : syncStatus === 'local-only' ? 'is-local' : ''
@@ -590,8 +616,12 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
         </div>
       </header>
 
-      {/* Mobile Pane Switcher */}
-      <div className="lab-mobile-tabs">
+      {studioView === 'analytics' ? (
+        <OwnerAudiencePanel allRecipes={allRecipes} />
+      ) : (
+        <>
+          {/* Mobile Pane Switcher */}
+          <div className="lab-mobile-tabs">
         {(
           [
             ['list', `Catálogo (${allRecipes.length})`],
@@ -1800,6 +1830,8 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
           )}
         </aside>
       </div>
+        </>
+      )}
     </div>
   );
 };

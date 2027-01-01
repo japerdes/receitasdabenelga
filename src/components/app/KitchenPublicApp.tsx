@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Play,
   Search,
+  Share2,
   Sparkles,
   Timer,
   Users,
@@ -20,9 +21,10 @@ import {
 } from 'lucide-react';
 import { CATEGORY_OPTIONS, Recipe, RecipeCategory } from '../../data/benelgaData';
 import type { SiteWhatsAppSettings } from '../../utils/catalogStore';
-import { trackLeadConversion, trackRecipeView } from '../../utils/analyticsEngine';
+import { trackLeadConversion, trackRecipeShare, trackRecipeView } from '../../utils/analyticsEngine';
 import {
   setDeviceKeepAwake,
+  shareContentUniversal,
   speakStepPortuguese,
   stopSpeakingStep,
 } from '../../utils/firebaseCloud';
@@ -214,14 +216,39 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
               >
                 <ArrowLeft size={18} />
               </button>
-              <button
-                type="button"
-                className={`kapp-circle-btn ${isSaved ? 'is-saved' : ''}`}
-                onClick={() => onToggleSave(playerRecipe.id)}
-                aria-label={isSaved ? 'Remover das guardadas' : 'Guardar receita'}
-              >
-                <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} />
-              </button>
+              <div style={{ display: 'flex', gap: '0.45rem' }}>
+                <button
+                  type="button"
+                  className="kapp-circle-btn"
+                  onClick={() => {
+                    trackRecipeShare(
+                      {
+                        id: playerRecipe.id,
+                        title: playerRecipe.title,
+                        category: playerRecipe.category,
+                      },
+                      'app_player'
+                    );
+                    const url = `https://receitasdabenelga.com/?receita=${encodeURIComponent(playerRecipe.id)}`;
+                    void shareContentUniversal(
+                      playerRecipe.title,
+                      `Receita de Cláudia Marinela — ${playerRecipe.title}: ${url}`
+                    );
+                  }}
+                  aria-label="Partilhar receita"
+                  title="Partilhar receita"
+                >
+                  <Share2 size={17} />
+                </button>
+                <button
+                  type="button"
+                  className={`kapp-circle-btn ${isSaved ? 'is-saved' : ''}`}
+                  onClick={() => onToggleSave(playerRecipe.id)}
+                  aria-label={isSaved ? 'Remover das guardadas' : 'Guardar receita'}
+                >
+                  <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} />
+                </button>
+              </div>
             </div>
             <h1 className="kapp-player-title">{playerRecipe.title}</h1>
           </div>

@@ -51,6 +51,34 @@ service cloud.firestore {
     //   - savedIds: list of strings (optional, <= 500 items; index 0 string <= 128 chars)
     //   - updatedAt: timestamp | ISO 8601 string (optional, <= 40 chars)
     //
+    // Collection: site_stats_global
+    // Document ID: "totals" (only writable document ID)
+    // Access: Verified owner-only read/delete (never public).
+    //         Aggregated PII-free counters accept public create/update with strict
+    //         schema allowlist and monotonic 0..5 delta caps (supports merge:true increment()).
+    // Fields (strict allowlist via hasOnlyAllowedFields):
+    //   - visits, pageViews, siteVisits, appVisits, postViews, likes, shares, contacts:
+    //       int (optional; create: 0..5; update: monotonic +0..+5, existing cannot be dropped)
+    //   - updatedAt: timestamp | ISO 8601 string (optional, <= 40 chars)
+    //
+    // Collection: site_stats_daily
+    // Document ID: {dayId} (YYYY-MM-DD)
+    // Access: Verified owner-only read/delete (never public).
+    //         Same aggregated PII-free counter allowlist and monotonic 0..5 delta rules
+    //         as site_stats_global.
+    //
+    // Collection: recipe_stats
+    // Document ID: {recipeId} (1..120 chars, ^[a-zA-Z0-9_-]+$)
+    // Access: Verified owner-only read/delete (never public).
+    //         Aggregated PII-free per-recipe counters accept public create/update with
+    //         strict allowlist and monotonic 0..5 delta caps.
+    // Fields (strict allowlist via hasOnlyAllowedFields):
+    //   - title: string (optional, <= 200 chars)
+    //   - category: string (optional, <= 40 chars)
+    //   - views, likes, shares: int (optional; create: 0..5; update: monotonic +0..+5,
+    //       existing cannot be dropped)
+    //   - updatedAt: timestamp | ISO 8601 string (optional, <= 40 chars)
+    //
     // All other paths: Default deny.
     //
     // ===============================================================
@@ -156,6 +184,83 @@ service cloud.firestore {
         && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt));
     }
 
+    // Validate an optional analytics counter on create (int 0..5)
+    function isValidInitialCounter(data, field) {
+      return !(field in data)
+        || (data[field] is int && data[field] >= 0 && data[field] <= 5);
+    }
+
+    // Validate an optional analytics counter on update:
+    // monotonic +0..+5 above prior value (defaulting to 0 when absent for merge:true writes),
+    // and existing counter fields cannot be deleted/reset.
+    function isValidCounterIncrement(field) {
+      return (!(field in resource.data) || (field in request.resource.data))
+        && (!(field in request.resource.data)
+          || (request.resource.data[field] is int
+            && request.resource.data[field] >= resource.data.get(field, 0)
+            && request.resource.data[field] <= resource.data.get(field, 0) + 5));
+    }
+
+    function isValidSiteStatsCreate(data) {
+      return data.size() >= 1
+        && hasOnlyAllowedFields([
+          'visits', 'pageViews', 'siteVisits', 'appVisits',
+          'postViews', 'likes', 'shares', 'contacts', 'updatedAt'
+        ])
+        && isValidInitialCounter(data, 'visits')
+        && isValidInitialCounter(data, 'pageViews')
+        && isValidInitialCounter(data, 'siteVisits')
+        && isValidInitialCounter(data, 'appVisits')
+        && isValidInitialCounter(data, 'postViews')
+        && isValidInitialCounter(data, 'likes')
+        && isValidInitialCounter(data, 'shares')
+        && isValidInitialCounter(data, 'contacts')
+        && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt));
+    }
+
+    function isValidSiteStatsUpdate(data) {
+      return data.size() >= 1
+        && hasOnlyAllowedFields([
+          'visits', 'pageViews', 'siteVisits', 'appVisits',
+          'postViews', 'likes', 'shares', 'contacts', 'updatedAt'
+        ])
+        && isValidCounterIncrement('visits')
+        && isValidCounterIncrement('pageViews')
+        && isValidCounterIncrement('siteVisits')
+        && isValidCounterIncrement('appVisits')
+        && isValidCounterIncrement('postViews')
+        && isValidCounterIncrement('likes')
+        && isValidCounterIncrement('shares')
+        && isValidCounterIncrement('contacts')
+        && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt));
+    }
+
+    function isValidRecipeStatsCreate(data) {
+      return data.size() >= 1
+        && hasOnlyAllowedFields([
+          'title', 'category', 'views', 'likes', 'shares', 'updatedAt'
+        ])
+        && isValidOptionalString(data, 'title', 200)
+        && isValidOptionalString(data, 'category', 40)
+        && isValidInitialCounter(data, 'views')
+        && isValidInitialCounter(data, 'likes')
+        && isValidInitialCounter(data, 'shares')
+        && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt));
+    }
+
+    function isValidRecipeStatsUpdate(data) {
+      return data.size() >= 1
+        && hasOnlyAllowedFields([
+          'title', 'category', 'views', 'likes', 'shares', 'updatedAt'
+        ])
+        && isValidOptionalString(data, 'title', 200)
+        && isValidOptionalString(data, 'category', 40)
+        && isValidCounterIncrement('views')
+        && isValidCounterIncrement('likes')
+        && isValidCounterIncrement('shares')
+        && (!('updatedAt' in data) || isValidTimestampOrIso(data.updatedAt));
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -187,6 +292,35 @@ service cloud.firestore {
       allow read: if isUserOwner(uid);
       allow create, update: if isUserOwner(uid) && isValidUserSavedDoc(request.resource.data);
       allow delete: if isUserOwner(uid);
+    }
+
+    // Aggregated PII-free global site counters (owner-only read/delete)
+    match /site_stats_global/{docId} {
+      allow read, delete: if isOwner();
+      allow create: if docId == 'totals' && isValidSiteStatsCreate(request.resource.data);
+      allow update: if docId == 'totals' && isValidSiteStatsUpdate(request.resource.data);
+    }
+
+    // Aggregated PII-free daily site counters keyed by YYYY-MM-DD (owner-only read/delete)
+    match /site_stats_daily/{dayId} {
+      allow read, delete: if isOwner();
+      allow create: if dayId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidSiteStatsCreate(request.resource.data);
+      allow update: if dayId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidSiteStatsUpdate(request.resource.data);
+    }
+
+    // Aggregated PII-free per-recipe counters (owner-only read/delete)
+    match /recipe_stats/{recipeId} {
+      allow read, delete: if isOwner();
+      allow create: if recipeId.size() >= 1
+        && recipeId.size() <= 120
+        && recipeId.matches('^[a-zA-Z0-9_-]+$')
+        && isValidRecipeStatsCreate(request.resource.data);
+      allow update: if recipeId.size() >= 1
+        && recipeId.size() <= 120
+        && recipeId.matches('^[a-zA-Z0-9_-]+$')
+        && isValidRecipeStatsUpdate(request.resource.data);
     }
 
     // Default catch-all deny for all other paths and subcollections

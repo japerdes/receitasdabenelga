@@ -30,11 +30,12 @@ import {
 } from 'lucide-react';
 import { PAGE_INFO, Recipe } from '../data/benelgaData';
 import type { SiteWhatsAppSettings } from '../utils/catalogStore';
-import { trackLeadConversion } from '../utils/analyticsEngine';
+import { trackLeadConversion, trackRecipeShare } from '../utils/analyticsEngine';
 import {
   isRunningInNativeApk,
   printRecipeDocument,
   setDeviceKeepAwake,
+  shareContentUniversal,
   speakStepPortuguese,
   stopSpeakingStep,
 } from '../utils/firebaseCloud';
@@ -373,6 +374,10 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
         await navigator.clipboard.writeText(shoppingText);
       }
       setCopiedState(onlyMissing ? 'missing' : 'all');
+      trackRecipeShare(
+        { id: recipe.id, title: recipe.title, category: recipe.category },
+        'shopping_list_copy'
+      );
       window.setTimeout(() => setCopiedState('none'), 2200);
     } catch {
       setCopiedState('none');
@@ -741,6 +746,19 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                   target="_blank"
                   rel="noreferrer"
                   className="rmodal-inline-action"
+                  onClick={(e) => {
+                    trackRecipeShare(
+                      { id: recipe.id, title: recipe.title, category: recipe.category },
+                      'recipe_modal'
+                    );
+                    if (isRunningInNativeApk()) {
+                      e.preventDefault();
+                      void shareContentUniversal(
+                        recipe.title,
+                        `Publicação original de Receitas da Benelga: ${recipe.title} — https://receitasdabenelga.com/?receita=${encodeURIComponent(recipe.id)}`
+                      );
+                    }
+                  }}
                 >
                   <Share2 size={14} />
                   <span>Partilhar</span>
@@ -915,6 +933,12 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                         target="_blank"
                         rel="noreferrer"
                         className="smart-shop-btn is-wa"
+                        onClick={() =>
+                          trackRecipeShare(
+                            { id: recipe.id, title: recipe.title, category: recipe.category },
+                            'shopping_list_whatsapp'
+                          )
+                        }
                       >
                         <MessageCircle size={14} />
                         <span>WhatsApp</span>
