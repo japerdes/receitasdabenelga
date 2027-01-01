@@ -1,9 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
   <url>
     <loc>https://receitasdabenelga.com/</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://receitasdabenelga.com/images/benelga/tempero-caseiro.jpg</image:loc>
+      <image:title>Receitas da Benelga — Cláudia Marinela</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://receitasdabenelga.com/?receita=rabanadas-recheadas</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://receitasdabenelga.com/images/benelga/rabanadas-1.jpg</image:loc>
+      <image:title>Rabanadas Recheadas com Leite Condensado Cozido</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://receitasdabenelga.com/?receita=banana-dourada-abacate</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://receitasdabenelga.com/images/benelga/dourada-banana-2.jpg</image:loc>
+      <image:title>Banana Frita com Dourada Frita e Puré de Abacate</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://receitasdabenelga.com/?receita=asas-frango-crocantes</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://receitasdabenelga.com/images/benelga/asas-frango-1.jpg</image:loc>
+      <image:title>Asas de Frango Crocantes com Molho Caseiro</image:title>
+    </image:image>
   </url>
 </urlset>

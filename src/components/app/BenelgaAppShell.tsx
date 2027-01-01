@@ -13,6 +13,7 @@ import { PAGE_INFO, Recipe } from '../../data/benelgaData';
 import {
   PendingLabImage,
   PublishOutcome,
+  SiteSettingsPayload,
   SyncStatus,
 } from '../../utils/catalogStore';
 import { toThumb } from '../../utils/media';
@@ -45,6 +46,12 @@ interface BenelgaAppShellProps {
   onExportJson: () => void;
   onImportJson: (jsonText: string) => Promise<PublishOutcome>;
   isBaseRecipe: (id: string) => boolean;
+  siteSettings: SiteSettingsPayload;
+  onPublishSiteSettings: (
+    nextSettings: SiteSettingsPayload,
+    pendingImages?: PendingLabImage[],
+    onProgress?: (msg: string) => void
+  ) => Promise<PublishOutcome>;
 }
 
 interface BeforeInstallPromptEvent extends Event {
@@ -70,6 +77,8 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
   onExportJson,
   onImportJson,
   isBaseRecipe,
+  siteSettings,
+  onPublishSiteSettings,
 }) => {
   const [appTab, setAppTab] = useState<PublicAppTab>('discover');
   const [playerResetKey, setPlayerResetKey] = useState(0);
@@ -230,6 +239,7 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
           }
           onRemoveTimer={(id) => setTimers((prev) => prev.filter((t) => t.id !== id))}
           onOpenLab={() => onModeChange('lab')}
+          whatsapp={siteSettings.whatsapp}
         />
       ) : (
         <OwnerLabStudio
@@ -246,6 +256,8 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
           onExportJson={onExportJson}
           onImportJson={onImportJson}
           isBaseRecipe={isBaseRecipe}
+          siteSettings={siteSettings}
+          onPublishSiteSettings={onPublishSiteSettings}
           onGoToSite={() => onModeChange('site')}
           onGoToApp={() => {
             setAppTab('discover');

@@ -3,12 +3,14 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDownRight, ArrowRight, CookingPot, Sparkles, UtensilsCrossed } from 'lucide-react';
 import { PAGE_INFO, RecipeCategory } from '../data/benelgaData';
+import type { SiteBrandSettings } from '../utils/catalogStore';
 import { toThumb } from '../utils/media';
 
 interface HeroProps {
   onNavigate: (sectionId: string) => void;
   onOpenCatalog: (category: RecipeCategory) => void;
   onOpenApp?: () => void;
+  brand?: SiteBrandSettings;
 }
 
 interface CatalogDirectoryItem {
@@ -71,8 +73,14 @@ const CATALOG_DIRECTORY: CatalogDirectoryItem[] = [
   },
 ];
 
-export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog, onOpenApp }) => {
+export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog, onOpenApp, brand }) => {
   const heroRef = useRef<HTMLElement | null>(null);
+  const coverQuote = brand?.coverQuote || PAGE_INFO.coverQuote;
+  const creatorName = brand?.creatorName || PAGE_INFO.creator;
+  const portraitSrc =
+    brand?.logoImage && brand.logoImage !== PAGE_INFO.avatar
+      ? brand.logoImage
+      : 'images/benelga/tempero-caseiro.webp';
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -250,11 +258,11 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog, onOpenApp
               </span>
             </h1>
 
-            <p className="hero-rounded-motto hero-fade">“{PAGE_INFO.coverQuote}”</p>
+            <p className="hero-rounded-motto hero-fade">“{coverQuote}”</p>
 
             <p className="hero-bio hero-fade">
               Da simplicidade ao sabor sofisticado — o receituário autêntico de{' '}
-              <strong>{PAGE_INFO.creator}</strong>, organizado nos seus devidos catálogos onde as
+              <strong>{creatorName}</strong>, organizado nos seus devidos catálogos onde as
               raízes de <strong>Angola</strong> se abraçam à mesa portuguesa de{' '}
               <strong>Ourém</strong>.
             </p>
@@ -321,8 +329,8 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog, onOpenApp
           <div className="hero-bento-stage" aria-label="Destaques visuais da cozinha">
             <figure className="hero-bento-card hero-bento-portrait">
               <img
-                src="images/benelga/tempero-caseiro.webp"
-                alt="Retrato original de Cláudia Marinela segurando o frasco de tempero caseiro"
+                src={portraitSrc}
+                alt={`Retrato original de ${creatorName}`}
                 decoding="async"
                 {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
               />
@@ -333,7 +341,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenCatalog, onOpenApp
               </span>
               <figcaption className="hero-portrait-plaque">
                 <span className="hero-plaque-kicker">Autora &amp; Criadora</span>
-                <strong className="hero-plaque-name">{PAGE_INFO.creator}</strong>
+                <strong className="hero-plaque-name">{creatorName}</strong>
                 <span className="hero-plaque-greeting">
                   “{PAGE_INFO.greeting}” • {PAGE_INFO.handle}
                 </span>

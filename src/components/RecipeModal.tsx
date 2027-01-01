@@ -29,7 +29,10 @@ import {
   Youtube,
 } from 'lucide-react';
 import { PAGE_INFO, Recipe } from '../data/benelgaData';
+import type { SiteWhatsAppSettings } from '../utils/catalogStore';
+import { trackLeadConversion } from '../utils/analyticsEngine';
 import { toThumb } from '../utils/media';
+import { buildWhatsAppUrl } from '../utils/whatsappHelper';
 import {
   buildShoppingListText,
   extractStepSmartTimer,
@@ -51,6 +54,7 @@ interface RecipeModalProps {
   onSelectRecipe: (recipe: Recipe) => void;
   onClose: () => void;
   onProgressUpdate?: () => void;
+  whatsapp?: SiteWhatsAppSettings;
 }
 
 interface ActiveTimerState {
@@ -87,6 +91,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
   onSelectRecipe,
   onClose,
   onProgressUpdate,
+  whatsapp,
 }) => {
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
@@ -711,6 +716,34 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
               </div>
 
               <div className="rmodal-identity-links">
+                <a
+                  href={
+                    whatsapp
+                      ? buildWhatsAppUrl(whatsapp, 'recipe', { recipeTitle: recipe.title })
+                      : `${PAGE_INFO.whatsappUrl}?text=${encodeURIComponent(
+                          `Olá Cláudia! Estava a ver a receita «${recipe.title}» no site Receitas da Benelga e queria tirar uma dúvida.`
+                        )}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rmodal-inline-action"
+                  style={{
+                    background: '#e6f6ec',
+                    borderColor: 'rgba(31, 139, 76, 0.35)',
+                    color: '#176c3a',
+                  }}
+                  onClick={() =>
+                    trackLeadConversion({
+                      channel: 'whatsapp',
+                      intent: 'recipe_modal',
+                      recipeId: recipe.id,
+                      recipeTitle: recipe.title,
+                    })
+                  }
+                >
+                  <MessageCircle size={14} />
+                  <span>Perguntar no WhatsApp</span>
+                </a>
                 <a
                   href={`https://wa.me/?text=${shareText}`}
                   target="_blank"

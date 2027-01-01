@@ -18,7 +18,10 @@ import {
   Youtube,
 } from 'lucide-react';
 import { PAGE_INFO } from '../data/benelgaData';
+import type { SiteWhatsAppSettings } from '../utils/catalogStore';
+import { trackLeadConversion } from '../utils/analyticsEngine';
 import { toThumb } from '../utils/media';
+import { buildWhatsAppUrl } from '../utils/whatsappHelper';
 import { useRecaptcha } from './RecaptchaProvider';
 
 const TOPICS = [
@@ -78,7 +81,11 @@ const DIRECT_CHANNELS = [
 const MAX_MESSAGE = 500;
 const COOLDOWN_MS = 15000;
 
-export const FooterContact: React.FC = () => {
+interface FooterContactProps {
+  whatsapp?: SiteWhatsAppSettings;
+}
+
+export const FooterContact: React.FC<FooterContactProps> = ({ whatsapp }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const { isReady, requestToken } = useRecaptcha();
   const [name, setName] = useState('');
@@ -133,14 +140,26 @@ export const FooterContact: React.FC = () => {
     setLastSubmitAt(Date.now());
     setStatus('verified');
     setFeedback('Mensagem pronta com carinho! Clique abaixo para enviar diretamente à Cláudia.');
+    trackLeadConversion({ channel: 'form', intent: topic });
   };
 
   const composedText = `Olá Cláudia! Sou ${name.trim() || 'um leitor do blogue'} (${topic}):\n\n${message.trim()}`;
-  const whatsappSendUrl = `${PAGE_INFO.whatsappUrl}?text=${encodeURIComponent(composedText)}`;
+  const whatsappSendUrl = whatsapp
+    ? buildWhatsAppUrl(whatsapp, 'custom', { customText: composedText })
+    : `${PAGE_INFO.whatsappUrl}?text=${encodeURIComponent(composedText)}`;
   const mailtoSendUrl = `mailto:${PAGE_INFO.email}?subject=${encodeURIComponent(
     `[Receitas da Benelga] ${topic} — ${name.trim()}`
   )}&body=${encodeURIComponent(composedText)}`;
   const primarySendUrl = channel === 'whatsapp' ? whatsappSendUrl : mailtoSendUrl;
+  const resolvedChannels = DIRECT_CHANNELS.map((ch) =>
+    ch.id === 'whatsapp'
+      ? {
+          ...ch,
+          value: whatsapp?.phoneDisplay || ch.value,
+          href: whatsapp ? buildWhatsAppUrl(whatsapp, 'general') : ch.href,
+        }
+      : ch
+  );
 
   // Signature #7 — Split header + Fanned 4-channel cards + Postcard landing & Seal stamp
   useEffect(() => {
@@ -277,7 +296,7 @@ export const FooterContact: React.FC = () => {
 
         {/* 2. Sculpted 4-Column Direct Channel Cards */}
         <div className="contact-channels-grid">
-          {DIRECT_CHANNELS.map(({ id, label, value, meta, href, external, accent, tint, Icon }) => (
+          {resolvedChannels.map(({ id, label, value, meta, href, external, accent, tint, Icon }) => (
             <a
               key={id}
               href={href}
@@ -289,6 +308,15 @@ export const FooterContact: React.FC = () => {
                   '--ch-accent': accent,
                   '--ch-tint': tint,
                 } as React.CSSProperties
+              }
+              onClick={() =>
+                trackLeadConversion({
+                  channel:
+                    id === 'whatsapp' || id === 'email' || id === 'facebook' || id === 'youtube'
+                      ? id
+                      : 'whatsapp',
+                  intent: `footer_channel_${id}`,
+                })
               }
             >
               <div className="channel-card-top">
@@ -477,6 +505,12 @@ export const FooterContact: React.FC = () => {
                     target={channel === 'whatsapp' ? '_blank' : undefined}
                     rel={channel === 'whatsapp' ? 'noreferrer' : undefined}
                     className="btn-primary form-send-now"
+                    onClick={() =>
+                      trackLeadConversion({
+                        channel: channel === 'whatsapp' ? 'whatsapp' : 'email',
+                        intent: `postal_${topic}`,
+                      })
+                    }
                   >
                     {channel === 'whatsapp' ? <Phone size={14} /> : <Mail size={14} />}
                     <span>Abrir {channel === 'whatsapp' ? 'WhatsApp' : 'Email'}</span>

@@ -11,12 +11,16 @@ import {
   Home,
   Mail,
   Menu,
+  MessageCircle,
   Sparkles,
   X,
   Youtube,
 } from 'lucide-react';
 import { PAGE_INFO } from '../data/benelgaData';
+import type { SiteBrandSettings, SiteWhatsAppSettings } from '../utils/catalogStore';
+import { trackLeadConversion } from '../utils/analyticsEngine';
 import { toThumb } from '../utils/media';
+import { buildWhatsAppUrl } from '../utils/whatsappHelper';
 
 interface NavbarProps {
   savedCount: number;
@@ -24,6 +28,8 @@ interface NavbarProps {
   onNavigate: (sectionId: string) => void;
   onOpenApp?: () => void;
   onOpenLab?: () => void;
+  brand?: SiteBrandSettings;
+  whatsapp?: SiteWhatsAppSettings;
 }
 
 const NAV_ITEMS = [
@@ -45,6 +51,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   onOpenApp,
   onOpenLab,
+  brand,
+  whatsapp,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('inicio');
@@ -148,7 +156,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     onNavigate(id);
   };
 
-  const avatarThumb = toThumb(PAGE_INFO.avatar);
+  const avatarThumb = toThumb(brand?.logoImage || PAGE_INFO.avatar);
+  const siteName = brand?.siteName || PAGE_INFO.name;
+  const creatorName = brand?.creatorName || PAGE_INFO.creator;
+  const waHref = whatsapp ? buildWhatsAppUrl(whatsapp, 'general') : PAGE_INFO.whatsappUrl;
 
   return (
     <>
@@ -181,14 +192,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           </svg>
           <img
             src={avatarThumb}
-            alt={PAGE_INFO.creator}
+            alt={creatorName}
             className="vnav-avatar"
             width={42}
             height={42}
             decoding="async"
           />
           <span ref={tooltipPctRef} className="vnav-tooltip">
-            Receitas da Benelga • 0%
+            {siteName} • 0%
           </span>
         </a>
 
@@ -247,6 +258,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           <a
+            href={waHref}
+            target="_blank"
+            rel="noreferrer"
+            className="vnav-btn vnav-social"
+            style={{ color: '#1f8b4c' }}
+            aria-label="WhatsApp direto Receitas da Benelga"
+            onClick={() => trackLeadConversion({ channel: 'whatsapp', intent: 'navbar_dock' })}
+          >
+            <MessageCircle size={16} />
+            <span className="vnav-tooltip">WhatsApp</span>
+          </a>
+
+          <a
             href={PAGE_INFO.facebookUrl}
             target="_blank"
             rel="noreferrer"
@@ -283,14 +307,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <img
               src={avatarThumb}
-              alt={PAGE_INFO.creator}
+              alt={creatorName}
               className="brand-avatar"
               width={42}
               height={42}
               decoding="async"
             />
             <span>
-              Receitas da Benelga
+              {siteName}
               <span className="brand-sub">Ourém • Desde 2019</span>
             </span>
           </a>
@@ -404,6 +428,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>Meu Caderno ({savedCount})</span>
               </button>
               <div className="mnav-drawer-socials">
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="nav-icon-btn"
+                  style={{ color: '#1f8b4c' }}
+                  aria-label="WhatsApp Receitas da Benelga"
+                  onClick={() =>
+                    trackLeadConversion({ channel: 'whatsapp', intent: 'navbar_mobile' })
+                  }
+                >
+                  <MessageCircle size={16} />
+                </a>
                 <a
                   href={PAGE_INFO.facebookUrl}
                   target="_blank"

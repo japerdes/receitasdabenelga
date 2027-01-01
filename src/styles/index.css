@@ -9163,3 +9163,263 @@ html[data-template="03"] .recipe-card.is-lead {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   Floating WhatsApp Quick-Chat Widget (Clear above bottom-right badge)
+   100% Apple Typography via existing CSS variables
+   ========================================================================== */
+.wa-quick-floating {
+  position: fixed;
+  right: 1rem;
+  bottom: 5.15rem;
+  z-index: 48;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.7rem;
+  font-family: var(--font-sans);
+}
+
+.wa-quick-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 44px;
+  padding: 0 0.98rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: linear-gradient(135deg, #25a55d 0%, #177842 100%);
+  color: #ffffff;
+  font-family: var(--font-rounded);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: -0.01em;
+  box-shadow: 0 18px 34px -12px rgba(23, 120, 66, 0.58);
+  cursor: pointer;
+  transition: transform 0.24s var(--ease-editorial), box-shadow 0.24s var(--ease-editorial);
+}
+
+.wa-quick-trigger.is-open {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+  background: var(--ink-primary);
+  box-shadow: 0 16px 28px -12px rgba(30, 21, 19, 0.45);
+}
+
+.wa-quick-trigger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 40px -12px rgba(23, 120, 66, 0.65);
+}
+
+.wa-trigger-dot {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8ff0b3;
+  border: 2px solid #1a8348;
+  animation: liveHalo 2.6s ease-in-out infinite;
+}
+
+.wa-quick-panel {
+  width: min(340px, calc(100vw - 2rem));
+  border-radius: 26px;
+  overflow: hidden;
+  background: rgba(255, 253, 249, 0.96);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(30, 21, 19, 0.1);
+  box-shadow: 0 28px 60px -20px rgba(30, 21, 19, 0.36);
+  animation: waPanelIn 0.26s var(--ease-editorial);
+}
+
+@keyframes waPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wa-quick-header {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.92rem 1rem;
+  background: linear-gradient(135deg, #1b6f40 0%, #145431 100%);
+  color: #ffffff;
+}
+
+.wa-quick-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  flex-shrink: 0;
+}
+
+.wa-quick-head-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.wa-quick-head-info strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.wa-quick-head-info span {
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.86);
+  margin-top: 0.12rem;
+}
+
+.wa-online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7cf0a7;
+  display: inline-block;
+}
+
+.wa-quick-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wa-quick-body {
+  padding: 1rem;
+  background: #f3efe9;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.wa-bubble-in {
+  align-self: flex-start;
+  max-width: 90%;
+  background: #ffffff;
+  border-radius: 4px 16px 16px 16px;
+  padding: 0.7rem 0.85rem;
+  box-shadow: 0 6px 16px -10px rgba(30, 21, 19, 0.18);
+}
+
+.wa-bubble-in p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.wa-bubble-in small {
+  display: block;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+  margin-top: 0.25rem;
+}
+
+.wa-starter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.wa-starter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  border: 1px solid rgba(23, 120, 66, 0.22);
+  background: #ffffff;
+  color: #165e35;
+  font-family: var(--font-rounded);
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: 0.52rem 0.82rem;
+  border-radius: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.wa-starter-chip:hover {
+  background: #e8f7ee;
+  border-color: rgba(23, 120, 66, 0.42);
+  transform: translateX(2px);
+}
+
+.wa-quick-form {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 0.8rem;
+  background: #ffffff;
+  border-top: 1px solid rgba(30, 21, 19, 0.08);
+}
+
+.wa-quick-form input {
+  flex: 1;
+  border: 1px solid rgba(30, 21, 19, 0.12);
+  background: #f8f5f0;
+  border-radius: 999px;
+  padding: 0.52rem 0.85rem;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  color: var(--ink-primary);
+  outline: none;
+}
+
+.wa-quick-form input:focus {
+  border-color: #1b8649;
+  background: #ffffff;
+}
+
+.wa-quick-send {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: #1b8649;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .wa-quick-floating {
+    right: 0.85rem;
+    bottom: 5.5rem;
+  }
+  .wa-quick-trigger {
+    height: 46px;
+    padding: 0 0.95rem;
+    font-size: 0.82rem;
+  }
+}

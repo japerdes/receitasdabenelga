@@ -39,12 +39,15 @@ import {
   PublishOutcome,
   saveGitHubConfig,
   saveLabPin,
+  SiteSettingsPayload,
   slugifyPortuguese,
   SyncStatus,
   testGitHubConnection,
 } from '../../utils/catalogStore';
+import { useMeasuredResults } from '../../utils/analyticsEngine';
 import { toThumb } from '../../utils/media';
 import { extractStepSmartTimer, formatSmartQuantity } from '../../utils/smartKitchen';
+import { LabGrowthStudio } from './LabGrowthStudio';
 
 const LAB_SESSION_KEY = 'benelga_lab_unlocked_v1';
 
@@ -97,6 +100,12 @@ interface OwnerLabStudioProps {
   onExportJson: () => void;
   onImportJson: (jsonText: string) => Promise<PublishOutcome>;
   isBaseRecipe: (id: string) => boolean;
+  siteSettings: SiteSettingsPayload;
+  onPublishSiteSettings: (
+    nextSettings: SiteSettingsPayload,
+    pendingImages?: PendingLabImage[],
+    onProgress?: (msg: string) => void
+  ) => Promise<PublishOutcome>;
   onGoToSite: () => void;
   onGoToApp: () => void;
 }
@@ -148,11 +157,15 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
   onExportJson,
   onImportJson,
   isBaseRecipe,
+  siteSettings,
+  onPublishSiteSettings,
   onGoToSite,
   onGoToApp,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [labSection, setLabSection] = useState<'recipes' | 'growth'>('recipes');
+  const growthMetrics = useMeasuredResults(true);
 
   // PIN Lock Gate
   const [unlocked, setUnlocked] = useState(() => {
@@ -491,6 +504,38 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
         </div>
       </header>
 
+      {/* Primary Laboratory Section Switcher */}
+      <div className="lab-section-tabs" role="tablist" aria-label="Secções do Laboratório">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={labSection === 'recipes'}
+          className={`lab-section-tab ${labSection === 'recipes' ? 'is-active' : ''}`}
+          onClick={() => setLabSection('recipes')}
+        >
+          <FlaskConical size={15} />
+          <span>Receitas &amp; Simulador</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={labSection === 'growth'}
+          className={`lab-section-tab ${labSection === 'growth' ? 'is-active' : ''}`}
+          onClick={() => setLabSection('growth')}
+        >
+          <Sparkles size={15} />
+          <span>Marca, SEO &amp; Ads</span>
+          <span className="lab-section-badge">{growthMetrics.thisWeekContacts}</span>
+        </button>
+      </div>
+
+      {labSection === 'growth' ? (
+        <LabGrowthStudio
+          siteSettings={siteSettings}
+          onPublishSiteSettings={onPublishSiteSettings}
+        />
+      ) : (
+        <>
       {/* Mobile Pane Switcher */}
       <div className="lab-mobile-tabs">
         {(
@@ -1648,6 +1693,8 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
           )}
         </aside>
       </div>
+        </>
+      )}
     </div>
   );
 };

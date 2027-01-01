@@ -2,10 +2,97 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   IngredientGroup,
   IngredientItem,
+  PAGE_INFO,
   Recipe,
   RECIPES as BASE_RECIPES,
   StepGroup,
 } from '../data/benelgaData';
+
+export interface SiteBrandSettings {
+  siteName: string;
+  creatorName: string;
+  motto: string;
+  coverQuote: string;
+  bio: string;
+  logoImage: string;
+  primaryColor: string;
+  secondaryColor: string;
+  warmColor: string;
+  canvasColor: string;
+}
+
+export interface SiteWhatsAppSettings {
+  enabledFloating: boolean;
+  phoneDigits: string;
+  phoneDisplay: string;
+  welcomeGreeting: string;
+  recipeQuestionTemplate: string;
+  suggestionTemplate: string;
+  partnershipTemplate: string;
+  agentReplyPreview: string;
+}
+
+export interface SiteAdsSettings {
+  metaPixelId: string;
+  ga4Id: string;
+  googleAdsId: string;
+  googleAdsConversionLabel: string;
+}
+
+export interface SiteSeoSettings {
+  metaTitle: string;
+  metaDescription: string;
+  ogImage: string;
+}
+
+export interface SiteSettingsPayload {
+  brand: SiteBrandSettings;
+  whatsapp: SiteWhatsAppSettings;
+  ads: SiteAdsSettings;
+  seo: SiteSeoSettings;
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettingsPayload = {
+  brand: {
+    siteName: PAGE_INFO.name,
+    creatorName: PAGE_INFO.creator,
+    motto: PAGE_INFO.motto,
+    coverQuote: PAGE_INFO.coverQuote,
+    bio: PAGE_INFO.bio,
+    logoImage: PAGE_INFO.avatar,
+    primaryColor: '#c83e6b',
+    secondaryColor: '#215558',
+    warmColor: '#d8973c',
+    canvasColor: '#fbf6ef',
+  },
+  whatsapp: {
+    enabledFloating: true,
+    phoneDigits: '351910994908',
+    phoneDisplay: PAGE_INFO.phoneDisplay,
+    welcomeGreeting:
+      'Olá! Vi o site Receitas da Benelga e gostaria de falar com a Cláudia.',
+    recipeQuestionTemplate:
+      'Olá Cláudia! Estava a ver a receita «{receita}» no site Receitas da Benelga e queria tirar uma dúvida.',
+    suggestionTemplate:
+      'Olá Cláudia! Gostaria de sugerir um prato para o blogue Receitas da Benelga:',
+    partnershipTemplate:
+      'Olá Cláudia! Vi o site Receitas da Benelga e gostaria de falar sobre uma parceria / evento.',
+    agentReplyPreview:
+      'Com todo o carinho! Conte-me a sua dúvida ou sugestão culinária.',
+  },
+  ads: {
+    metaPixelId: '',
+    ga4Id: '',
+    googleAdsId: '',
+    googleAdsConversionLabel: '',
+  },
+  seo: {
+    metaTitle: 'Receitas da Benelga — Cozinha com Amor por Cláudia Marinela',
+    metaDescription:
+      'Blogue oficial Receitas da Benelga por Cláudia Marinela. Receitas fáceis e irresistíveis da cozinha portuguesa com raízes angolanas, feitas em Ourém com sabor, carinho e tradição.',
+    ogImage: 'https://receitasdabenelga.com/images/benelga/tempero-caseiro.jpg',
+  },
+};
 
 export interface LabCatalogPayload {
   version: 1;
@@ -13,6 +100,7 @@ export interface LabCatalogPayload {
   customRecipes: Recipe[];
   overrides: Record<string, Partial<Recipe>>;
   hiddenIds: string[];
+  siteSettings?: Partial<SiteSettingsPayload>;
 }
 
 export interface PendingLabImage {
@@ -434,16 +522,81 @@ export function parseRawRecipeText(raw: string): ParsedRecipeResult {
 
 // ---------------- Catalog Merge Logic ----------------
 
+function hexToRgbTriplet(hex: string): string | null {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return null;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `${r}, ${g}, ${b}`;
+}
+
+export function resolveSiteSettings(
+  raw?: Partial<SiteSettingsPayload>,
+  imageMap?: Record<string, string>
+): SiteSettingsPayload {
+  const brand: SiteBrandSettings = {
+    ...DEFAULT_SITE_SETTINGS.brand,
+    ...(raw?.brand ?? {}),
+  };
+  if (imageMap && imageMap[brand.logoImage]) {
+    brand.logoImage = imageMap[brand.logoImage];
+  }
+  return {
+    brand,
+    whatsapp: {
+      ...DEFAULT_SITE_SETTINGS.whatsapp,
+      ...(raw?.whatsapp ?? {}),
+    },
+    ads: {
+      ...DEFAULT_SITE_SETTINGS.ads,
+      ...(raw?.ads ?? {}),
+    },
+    seo: {
+      ...DEFAULT_SITE_SETTINGS.seo,
+      ...(raw?.seo ?? {}),
+    },
+  };
+}
+
+export function applyBrandThemeTokens(brand: SiteBrandSettings): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const d = DEFAULT_SITE_SETTINGS.brand;
+
+  const setOrClearHex = (varName: string, rgbVarName: string | null, val: string, def: string) => {
+    if (!val || val.toLowerCase() === def.toLowerCase()) {
+      root.style.removeProperty(varName);
+      if (rgbVarName) root.style.removeProperty(rgbVarName);
+      return;
+    }
+    root.style.setProperty(varName, val);
+    if (rgbVarName) {
+      const rgb = hexToRgbTriplet(val);
+      if (rgb) root.style.setProperty(rgbVarName, rgb);
+    }
+  };
+
+  setOrClearHex('--rose', '--accent-rgb', brand.primaryColor, d.primaryColor);
+  setOrClearHex('--ceramic-teal', null, brand.secondaryColor, d.secondaryColor);
+  setOrClearHex('--saffron', null, brand.warmColor, d.warmColor);
+  setOrClearHex('--bg-canvas', '--canvas-rgb', brand.canvasColor, d.canvasColor);
+}
+
 function normalizeCatalogPayload(raw: unknown): LabCatalogPayload {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_CATALOG };
   const obj = raw as Partial<LabCatalogPayload>;
-  return {
+  const out: LabCatalogPayload = {
     version: 1,
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : EMPTY_CATALOG.updatedAt,
     customRecipes: Array.isArray(obj.customRecipes) ? obj.customRecipes : [],
     overrides: obj.overrides && typeof obj.overrides === 'object' ? obj.overrides : {},
     hiddenIds: Array.isArray(obj.hiddenIds) ? obj.hiddenIds : [],
   };
+  if (obj.siteSettings && typeof obj.siteSettings === 'object') {
+    out.siteSettings = obj.siteSettings;
+  }
+  return out;
 }
 
 function mergeCatalogRecords(
@@ -996,9 +1149,30 @@ export function useLiveCatalog() {
     [persistCatalog]
   );
 
+  const publishSiteSettings = useCallback(
+    async (
+      nextSettings: SiteSettingsPayload,
+      pendingImages: PendingLabImage[] = [],
+      onProgress?: (msg: string) => void
+    ): Promise<PublishOutcome> => {
+      const nextCatalog: LabCatalogPayload = {
+        ...catalog,
+        updatedAt: new Date().toISOString(),
+        siteSettings: nextSettings,
+      };
+      return persistCatalog(nextCatalog, pendingImages, onProgress);
+    },
+    [catalog, persistCatalog]
+  );
+
   const { allRecipes, visibleRecipes } = useMemo(
     () => mergeCatalogRecords(catalog, imageMap),
     [catalog, imageMap]
+  );
+
+  const siteSettings = useMemo(
+    () => resolveSiteSettings(catalog.siteSettings, imageMap),
+    [catalog.siteSettings, imageMap]
   );
 
   return {
@@ -1007,10 +1181,12 @@ export function useLiveCatalog() {
     hiddenIds: catalog.hiddenIds,
     drafts,
     catalog,
+    siteSettings,
     imageMap,
     syncStatus,
     lastSyncedAt,
     publishRecipe,
+    publishSiteSettings,
     toggleHideRecipe,
     toggleFeaturedRecipe,
     deleteCustomRecipe,

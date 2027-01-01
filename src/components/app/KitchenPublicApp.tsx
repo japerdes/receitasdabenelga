@@ -9,6 +9,7 @@ import {
   CookingPot,
   ExternalLink,
   Heart,
+  MessageCircle,
   Play,
   Search,
   Sparkles,
@@ -18,7 +19,10 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { CATEGORY_OPTIONS, Recipe, RecipeCategory } from '../../data/benelgaData';
+import type { SiteWhatsAppSettings } from '../../utils/catalogStore';
+import { trackLeadConversion, trackRecipeView } from '../../utils/analyticsEngine';
 import { toThumb } from '../../utils/media';
+import { buildWhatsAppUrl } from '../../utils/whatsappHelper';
 import {
   extractStepSmartTimer,
   formatSmartQuantity,
@@ -42,6 +46,7 @@ interface KitchenPublicAppProps {
   onAdjustTimer: (id: string, deltaSec: number) => void;
   onRemoveTimer: (id: string) => void;
   onOpenLab: () => void;
+  whatsapp?: SiteWhatsAppSettings;
 }
 
 const PANTRY_CHIPS = ['alho', 'banana', 'frango', 'polvo', 'limão', 'abacate', 'canela', 'queijo'];
@@ -67,6 +72,7 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
   onAdjustTimer,
   onRemoveTimer,
   onOpenLab,
+  whatsapp,
 }) => {
   const [discoverFilter, setDiscoverFilter] = useState<DiscoverFilter>('all');
   const [query, setQuery] = useState('');
@@ -145,6 +151,7 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
   }, [playerRecipe]);
 
   const openRecipePlayer = (recipe: Recipe) => {
+    trackRecipeView({ id: recipe.id, title: recipe.title, category: recipe.category });
     setPlayerRecipe(recipe);
     setStepIdx(0);
     setScale(1);
@@ -405,6 +412,34 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
                       <span>{isSpeaking ? 'A ler…' : 'Ler passo'}</span>
                     </button>
                   </div>
+                  {whatsapp && (
+                    <a
+                      href={buildWhatsAppUrl(whatsapp, 'recipe', {
+                        recipeTitle: playerRecipe.title,
+                      })}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="kapp-chip"
+                      style={{
+                        display: 'inline-flex',
+                        marginBottom: '0.65rem',
+                        background: '#e6f6ec',
+                        color: '#176c3a',
+                        borderColor: 'rgba(31, 139, 76, 0.35)',
+                      }}
+                      onClick={() =>
+                        trackLeadConversion({
+                          channel: 'whatsapp',
+                          intent: 'app_player',
+                          recipeId: playerRecipe.id,
+                          recipeTitle: playerRecipe.title,
+                        })
+                      }
+                    >
+                      <MessageCircle size={13} />
+                      <span>Dúvida no WhatsApp</span>
+                    </a>
+                  )}
                   <ul className="kapp-shop-list" style={{ maxHeight: 210 }}>
                     {playerRecipe.ingredientGroups.flatMap((g, gi) =>
                       g.items.map((ing, ii) => {

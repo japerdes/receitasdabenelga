@@ -11,9 +11,19 @@ import { PhotoArchiveGallery } from './components/PhotoArchiveGallery';
 import { ReelsVideoSection } from './components/ReelsVideoSection';
 import { FooterContact } from './components/FooterContact';
 import { RecaptchaProvider } from './components/RecaptchaProvider';
+import { WhatsAppQuickChat } from './components/WhatsAppQuickChat';
 import { PHOTO_ARCHIVE, Recipe, RecipeCategory } from './data/benelgaData';
-import { useLiveCatalog } from './utils/catalogStore';
+import {
+  captureUtmAttribution,
+  syncMarketingPixels,
+  trackPageView,
+  trackRecipeSave,
+  trackRecipeView,
+  trackSearch,
+} from './utils/analyticsEngine';
+import { applyBrandThemeTokens, useLiveCatalog } from './utils/catalogStore';
 import { initMotionEngine } from './utils/motionEngine';
+import { syncDocumentSeo } from './utils/seoEngine';
 
 const loadRecipeModal = () =>
   import('./components/RecipeModal').then((m) => ({ default: m.RecipeModal }));
@@ -73,6 +83,73 @@ export default function App() {
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  // Sync brand identity theme tokens, marketing pixels (only when IDs exist), and technical SEO/Schema
+  useEffect(() => {
+    captureUtmAttribution();
+  }, []);
+
+  useEffect(() => {
+    applyBrandThemeTokens(live.siteSettings.brand);
+  }, [live.siteSettings.brand]);
+
+  useEffect(() => {
+    syncMarketingPixels(live.siteSettings.ads);
+  }, [live.siteSettings.ads]);
+
+  useEffect(() => {
+    syncDocumentSeo({
+      routeMode,
+      selectedRecipe,
+      siteSettings: live.siteSettings,
+    });
+  }, [routeMode, selectedRecipe, live.siteSettings]);
+
+  useEffect(() => {
+    trackPageView(
+      routeMode === 'site' ? '/' : routeMode === 'app' ? '/#app' : '/#laboratorio',
+      document.title
+    );
+  }, [routeMode]);
+
+  useEffect(() => {
+    if (!selectedRecipe) return;
+    trackRecipeView({
+      id: selectedRecipe.id,
+      title: selectedRecipe.title,
+      category: selectedRecipe.category,
+    });
+  }, [selectedRecipe?.id]);
+
+  // Debounced search event tracking
+  useEffect(() => {
+    if (searchQuery.trim().length < 3) return;
+    const id = window.setTimeout(() => trackSearch(searchQuery), 900);
+    return () => window.clearTimeout(id);
+  }, [searchQuery]);
+
+  // Hydrate deep links (?receita=<slug> and ?q=<search>) from Google Search / Sitemap
+  const deepLinkDoneRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkDoneRef.current || live.recipes.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get('q');
+    const recipeParam = params.get('receita');
+    if (qParam) {
+      setSearchQuery(qParam);
+      window.setTimeout(() => {
+        document.getElementById('receitas')?.scrollIntoView({ behavior: 'smooth' });
+      }, 350);
+    }
+    if (recipeParam) {
+      const match = live.recipes.find((r) => r.id === recipeParam);
+      if (match) {
+        setRouteMode('site');
+        setSelectedRecipe(match);
+      }
+    }
+    deepLinkDoneRef.current = true;
+  }, [live.recipes]);
 
   // Lock official theme (01 · Atelier Rosa & Porcelana) and clear any preview residue
   useEffect(() => {
@@ -200,11 +277,19 @@ export default function App() {
     }
   }, []);
 
-  const handleToggleSave = useCallback((id: string) => {
-    setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  }, []);
+  const handleToggleSave = useCallback(
+    (id: string) => {
+      setSavedIds((prev) => {
+        const adding = !prev.includes(id);
+        const found = live.recipes.find((r) => r.id === id);
+        if (found) {
+          trackRecipeSave({ id: found.id, title: found.title }, adding);
+        }
+        return adding ? [...prev, id] : prev.filter((item) => item !== id);
+      });
+    },
+    [live.recipes]
+  );
 
   const handleOpenSaved = useCallback(() => {
     setShowSavedOnly(true);
@@ -283,6 +368,8 @@ export default function App() {
           onExportJson={live.exportCatalogJson}
           onImportJson={live.importCatalogJson}
           isBaseRecipe={live.isBaseRecipe}
+          siteSettings={live.siteSettings}
+          onPublishSiteSettings={live.publishSiteSettings}
         />
       </Suspense>
     );
@@ -297,6 +384,8 @@ export default function App() {
           onNavigate={handleNavigate}
           onOpenApp={() => handleModeChange('app')}
           onOpenLab={() => handleModeChange('lab')}
+          brand={live.siteSettings.brand}
+          whatsapp={live.siteSettings.whatsapp}
         />
 
         <main>
@@ -304,6 +393,7 @@ export default function App() {
             onNavigate={handleNavigate}
             onOpenCatalog={handleOpenCatalog}
             onOpenApp={() => handleModeChange('app')}
+            brand={live.siteSettings.brand}
           />
 
           <SignatureHorizontalShowcase
@@ -339,7 +429,14 @@ export default function App() {
           <ReelsVideoSection />
         </main>
 
-        <FooterContact />
+        <FooterContact whatsapp={live.siteSettings.whatsapp} />
+
+        <WhatsAppQuickChat
+          brand={live.siteSettings.brand}
+          whatsapp={live.siteSettings.whatsapp}
+          activeRecipe={selectedRecipe}
+          hidden={Boolean(selectedRecipe) || lightboxIndex !== null}
+        />
 
         {selectedRecipe && (
           <Suspense fallback={null}>
@@ -351,6 +448,7 @@ export default function App() {
               onSelectRecipe={setSelectedRecipe}
               onClose={() => setSelectedRecipe(null)}
               onProgressUpdate={handleProgressUpdate}
+              whatsapp={live.siteSettings.whatsapp}
             />
           </Suspense>
         )}
