@@ -86,7 +86,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsPayload = {
     ga4Id: 'G-HEJFLR6ZVT',
     googleAdsId: '',
     googleAdsConversionLabel: '',
-    adsenseClientId: '',
+    adsenseClientId: 'ca-pub-4136848443231712',
   },
   seo: {
     metaTitle: 'Receitas da Benelga — Cozinha com Amor por Cláudia Marinela',
