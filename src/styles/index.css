@@ -41,13 +41,14 @@
   --shadow-card: 0 12px 30px -18px rgba(30, 21, 19, 0.18);
   --shadow-float: 0 28px 60px -24px rgba(30, 21, 19, 0.34);
 
-  --font-display: 'New York', 'New York Extra Large', 'New York Large', ui-serif, Georgia, serif;
-  --font-sans: 'SF Pro Text', 'SF Pro', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-sans-display: 'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-rounded: 'SF Pro Rounded', 'SF Compact Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-compact: 'SF Compact Text', 'SF Compact Display', 'SF Compact Rounded', 'SF Pro Text', -apple-system, sans-serif;
-  --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
-  --font-script: 'SF Pro Rounded', 'SF Compact Rounded', ui-rounded, -apple-system, sans-serif;
+  --font-display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif-apple: 'New York', ui-serif, serif;
+  --font-sans: 'SF Pro Text', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans-display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-rounded: 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-compact: 'SF Compact Text', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, monospace;
+  --font-script: 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --radius-sm: 12px;
   --radius-md: 20px;
@@ -162,17 +163,19 @@ a {
   font-family: var(--font-display);
   font-optical-sizing: auto;
   font-size: clamp(2.15rem, 4.2vw, 3.65rem);
-  line-height: 1.05;
-  letter-spacing: -0.028em;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
   margin: 0.9rem 0 0;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-primary);
 }
 
 .section-heading em {
+  font-family: var(--font-serif-apple);
   font-style: italic;
   color: var(--rose);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .section-lead {
@@ -689,10 +692,10 @@ a {
   font-family: var(--font-display);
   font-optical-sizing: auto;
   font-size: clamp(3rem, 6.2vw, 5.45rem);
-  line-height: 1.03;
-  letter-spacing: -0.032em;
+  line-height: 1.04;
+  letter-spacing: -0.036em;
   margin: 1rem 0 0;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-primary);
 }
 
@@ -708,9 +711,11 @@ a {
 }
 
 .hero-title em {
+  font-family: var(--font-serif-apple);
   font-style: italic;
   color: var(--rose);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .hero-rounded-motto {
@@ -1623,7 +1628,8 @@ a {
   position: absolute;
   top: 0.4rem;
   right: 0.95rem;
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: clamp(4.8rem, 7vw, 6.8rem);
   font-weight: 700;
   line-height: 0.9;
@@ -1676,10 +1682,11 @@ a {
 
 .showcase-title {
   font-family: var(--font-display);
+  font-weight: 700;
   font-size: clamp(1.42rem, 2.05vw, 1.85rem);
   line-height: 1.14;
   margin: 0.78rem 0 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.024em;
   color: var(--ink-primary);
   cursor: pointer;
   transition: color 0.25s ease;
@@ -1707,7 +1714,7 @@ a {
   background: var(--surface-subtle);
   border: 1px solid rgba(var(--border-rgb), 0.06);
   border-left: 3.5px solid var(--card-accent, var(--rose));
-  font-family: var(--font-display);
+  font-family: var(--font-serif-apple);
   font-style: italic;
   font-size: 0.89rem;
   line-height: 1.5;
@@ -2676,7 +2683,7 @@ a {
   border-radius: 16px;
   padding: 0.92rem 1.15rem 0.92rem 1.48rem;
   border: 1px solid rgba(var(--border-rgb), 0.05);
-  font-family: var(--font-display);
+  font-family: var(--font-serif-apple);
   font-style: italic;
   font-size: 0.94rem;
   line-height: 1.52;
@@ -2993,10 +3000,11 @@ a {
 
 .recipe-card-title {
   font-family: var(--font-display);
+  font-weight: 700;
   font-size: 1.26rem;
   line-height: 1.2;
   margin: 0.58rem 0 0;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.024em;
   color: var(--ink-primary);
   cursor: pointer;
   transition: color 0.25s ease;
@@ -3467,9 +3475,10 @@ a {
 
 .memoir-title {
   font-family: var(--font-display);
+  font-weight: 700;
   font-size: clamp(1.55rem, 2.5vw, 2.15rem);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  line-height: 1.14;
+  letter-spacing: -0.026em;
   color: var(--ink-primary);
   margin: 0;
 }
@@ -3492,7 +3501,7 @@ a {
 }
 
 .memoir-quote {
-  font-family: var(--font-display);
+  font-family: var(--font-serif-apple);
   font-style: italic;
   font-size: clamp(1rem, 1.24vw, 1.14rem);
   line-height: 1.68;
@@ -3750,9 +3759,11 @@ a {
 }
 
 .timeline-year {
-  font-family: var(--font-display);
+  font-family: var(--font-sans-display);
+  font-variant-numeric: tabular-nums;
   font-size: 1.65rem;
   font-weight: 700;
+  letter-spacing: -0.03em;
   color: var(--rose);
   line-height: 1;
 }
@@ -3827,7 +3838,10 @@ a {
 
 .album-summary-stats strong {
   display: block;
-  font-family: var(--font-display);
+  font-family: var(--font-sans-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
   font-size: 1.35rem;
   color: var(--rose);
   line-height: 1.05;
@@ -5338,10 +5352,11 @@ a {
 
 .rmodal-title {
   font-family: var(--font-display);
+  font-weight: 700;
   font-optical-sizing: auto;
   font-size: clamp(1.65rem, 2.7vw, 2.25rem);
   line-height: 1.09;
-  letter-spacing: -0.024em;
+  letter-spacing: -0.026em;
   margin: 0;
   color: var(--ink-primary);
 }
@@ -5361,7 +5376,7 @@ a {
   background: var(--surface-subtle);
   border: 1px solid rgba(var(--border-rgb), 0.06);
   border-left: 3.5px solid var(--rmodal-accent, var(--rose));
-  font-family: var(--font-display);
+  font-family: var(--font-serif-apple);
   font-style: italic;
   font-size: 0.94rem;
   line-height: 1.5;
@@ -6125,7 +6140,7 @@ a {
 
 .rmodal-guided-text {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-serif-apple);
   font-optical-sizing: auto;
   font-size: clamp(1.3rem, 2.2vw, 1.72rem);
   line-height: 1.42;
@@ -6742,9 +6757,11 @@ a {
 }
 
 .postcard-title em {
+  font-family: var(--font-serif-apple);
   font-style: italic;
   color: var(--rose);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .postcard-copy {
@@ -7170,7 +7187,7 @@ a {
 
 /* New York Italic — Refined Editorial Signatures (replacing Caveat) */
 .author-profile-signature {
-  font-family: var(--font-display);
+  font-family: var(--font-serif-apple);
   font-style: italic;
   font-weight: 500;
   font-size: 0.96rem;
@@ -7178,7 +7195,7 @@ a {
 }
 
 .memoir-signature {
-  font-family: var(--font-display);
+  font-family: var(--font-serif-apple);
   font-style: italic;
   font-weight: 500;
   font-size: 1.05rem;
@@ -7186,7 +7203,7 @@ a {
 }
 
 .postcard-quote {
-  font-family: var(--font-display);
+  font-family: var(--font-serif-apple);
   font-style: italic;
   font-weight: 500;
   font-size: clamp(1.08rem, 1.45vw, 1.26rem);
