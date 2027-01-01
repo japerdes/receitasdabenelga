@@ -82,7 +82,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsPayload = {
   },
   ads: {
     metaPixelId: '',
-    ga4Id: '',
+    ga4Id: 'G-HEJFLR6ZVT',
     googleAdsId: '',
     googleAdsConversionLabel: '',
   },
