@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ReceitasDaBenelga" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FAF3EA</item>
-        <item name="android:statusBarColor">#FAF3EA</item>
-        <item name="android:navigationBarColor">#FAF3EA</item>
+        <item name="android:windowBackground">@color/benelga_cream</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.ReceitasDaBenelga.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/benelga_cream</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.ReceitasDaBenelga</item>
     </style>
 </resources>

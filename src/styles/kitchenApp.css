@@ -1867,3 +1867,124 @@
   }
 }
 
+/* Ultra-compact devices (320px–380px width) — prevent horizontal overflow everywhere */
+@media (max-width: 380px) {
+  .kapp-container {
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+  }
+  .kapp-topbar {
+    padding: 0.55rem 0.65rem;
+    gap: 0.35rem;
+  }
+  .kapp-topbar-right {
+    gap: 0.28rem;
+  }
+  .kapp-mode-pill {
+    padding: 0.38rem 0.5rem;
+    font-size: 0.74rem;
+    gap: 0.28rem;
+  }
+  .kapp-welcome-card {
+    min-height: 390px;
+    border-radius: 26px;
+  }
+  .kapp-welcome-title {
+    font-size: clamp(1.9rem, 9.5vw, 2.35rem);
+  }
+  .kapp-slide-track {
+    padding: 0.28rem 0.32rem;
+    gap: 0.3rem;
+  }
+  .kapp-slide-btn {
+    padding: 0.56rem 0.9rem;
+    font-size: 0.84rem;
+  }
+  .kapp-slide-chevrons {
+    display: none;
+  }
+  .kapp-hub-tabs {
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .kapp-hub-tab {
+    font-size: 0.72rem;
+    padding: 0.32rem 0.58rem;
+  }
+  .kapp-pastel-card {
+    padding: 1rem;
+    border-radius: 24px;
+  }
+  .kapp-player-hero {
+    height: 220px;
+  }
+  .kapp-player-title {
+    font-size: 1.25rem;
+    left: 0.9rem;
+    right: 0.9rem;
+  }
+  .kapp-player-meta-pill {
+    gap: 0.55rem;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.74rem;
+  }
+  .kapp-player-body {
+    padding: 0.9rem 0.85rem 1.25rem;
+  }
+  .kapp-step-thumb {
+    min-width: 58px;
+    height: 58px;
+  }
+  .kapp-scale-row {
+    flex-wrap: wrap;
+  }
+  .kapp-bottom-dock {
+    width: calc(100% - 1rem);
+    max-width: 310px;
+    padding: 0.3rem 0.34rem;
+  }
+  .kapp-dock-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .lab-ing-row {
+    grid-template-columns: 56px 84px minmax(0, 1fr) 26px;
+    gap: 0.32rem;
+  }
+}
+
+/* Landscape kitchen stands & short viewports (height <= 520px) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .kapp-shell {
+    padding-bottom: 4.3rem;
+  }
+  .kapp-topbar {
+    padding: 0.45rem 0.9rem;
+  }
+  .kapp-welcome-card {
+    min-height: 300px;
+  }
+  .kapp-player-hero {
+    height: 175px;
+  }
+  .kapp-player-title {
+    font-size: 1.28rem;
+    bottom: 2.2rem;
+  }
+  .kapp-player-meta-pill {
+    margin-top: -1.15rem;
+    padding: 0.38rem 0.95rem;
+  }
+  .kapp-player-body {
+    padding: 0.85rem 1.15rem 1rem;
+  }
+  .kapp-bottom-dock {
+    bottom: 0.55rem;
+    padding: 0.28rem 0.38rem;
+  }
+  .kapp-dock-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
+

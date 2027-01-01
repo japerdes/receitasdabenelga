@@ -11,6 +11,7 @@ dist/
 *.keystore
 keystore.properties
 android-apk/.gradle/
+android-apk/.kotlin/
 android-apk/build/
 android-apk/app/build/
 android-apk/local.properties

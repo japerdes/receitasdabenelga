@@ -21,6 +21,11 @@ import {
 import { CATEGORY_OPTIONS, Recipe, RecipeCategory } from '../../data/benelgaData';
 import type { SiteWhatsAppSettings } from '../../utils/catalogStore';
 import { trackLeadConversion, trackRecipeView } from '../../utils/analyticsEngine';
+import {
+  setDeviceKeepAwake,
+  speakStepPortuguese,
+  stopSpeakingStep,
+} from '../../utils/firebaseCloud';
 import { toThumb } from '../../utils/media';
 import { buildWhatsAppUrl } from '../../utils/whatsappHelper';
 import {
@@ -90,12 +95,16 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
   useEffect(() => {
     setPlayerRecipe(null);
     setIsSpeaking(false);
-    try {
-      window.speechSynthesis?.cancel();
-    } catch {
-      // ignore
-    }
+    stopSpeakingStep();
   }, [activeTab, resetPlayerKey]);
+
+  // Keep the screen awake automatically while cooking in the Step-by-Step Player
+  useEffect(() => {
+    setDeviceKeepAwake(Boolean(playerRecipe));
+    return () => {
+      setDeviceKeepAwake(false);
+    };
+  }, [playerRecipe]);
 
   const featuredWritten = useMemo(
     () => recipes.find((r) => r.format === 'escrita') ?? recipes[0],
@@ -156,34 +165,19 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
     setStepIdx(0);
     setScale(1);
     setDoneMap({});
-    try {
-      window.speechSynthesis?.cancel();
-    } catch {
-      // ignore
-    }
+    stopSpeakingStep();
     setIsSpeaking(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleToggleSpeak = (text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      if (isSpeaking) {
-        window.speechSynthesis.cancel();
-        setIsSpeaking(false);
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'pt-PT';
-      utter.rate = 0.98;
-      utter.onend = () => setIsSpeaking(false);
-      utter.onerror = () => setIsSpeaking(false);
-      setIsSpeaking(true);
-      window.speechSynthesis.speak(utter);
-    } catch {
+    if (isSpeaking) {
+      stopSpeakingStep();
       setIsSpeaking(false);
+      return;
     }
+    const started = speakStepPortuguese(text);
+    setIsSpeaking(started);
   };
 
   // ---------------- Dribbble Screen 3 — Step-by-Step Cooking Player ----------------
@@ -210,11 +204,7 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
                 type="button"
                 className="kapp-circle-btn"
                 onClick={() => {
-                  try {
-                    window.speechSynthesis?.cancel();
-                  } catch {
-                    // ignore
-                  }
+                  stopSpeakingStep();
                   setIsSpeaking(false);
                   setPlayerRecipe(null);
                 }}

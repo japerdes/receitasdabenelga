@@ -16,7 +16,10 @@ import {
   doc,
   Firestore,
   getFirestore,
+  initializeFirestore,
   onSnapshot,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   setDoc,
   Unsubscribe,
 } from 'firebase/firestore';
@@ -43,6 +46,11 @@ declare global {
       isNativeApk?: () => boolean;
       signInWithGoogle?: () => void;
       signOutGoogle?: () => void;
+      speakPortuguese?: (text: string) => void;
+      stopSpeaking?: () => void;
+      setKeepScreenOn?: (keep: boolean) => void;
+      shareText?: (title: string, text: string) => void;
+      printCurrentPage?: (jobName: string) => void;
     };
     __benelgaOnNativeGoogleIdToken?: (idToken: string | null, errorMsg: string | null) => void;
   }
@@ -72,7 +80,15 @@ export function getFirebaseServices(): { app: FirebaseApp; auth: Auth; db: Fires
     void getRedirectResult(cachedAuth).catch(() => undefined);
   }
   if (!cachedDb) {
-    cachedDb = getFirestore(cachedApp);
+    try {
+      cachedDb = initializeFirestore(cachedApp, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      });
+    } catch {
+      cachedDb = getFirestore(cachedApp);
+    }
   }
   return { app: cachedApp, auth: cachedAuth, db: cachedDb };
 }
@@ -82,6 +98,71 @@ export function isRunningInNativeApk(): boolean {
     return Boolean(window.BenelgaNative?.isNativeApk?.());
   } catch {
     return false;
+  }
+}
+
+export function speakStepPortuguese(text: string): boolean {
+  const clean = text.trim();
+  if (!clean) return false;
+  try {
+    if (isRunningInNativeApk() && typeof window.BenelgaNative?.speakPortuguese === 'function') {
+      window.BenelgaNative.speakPortuguese(clean);
+      return true;
+    }
+  } catch {
+    // fallback to Web Speech API
+  }
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'pt-PT';
+    utter.rate = 0.98;
+    window.speechSynthesis.speak(utter);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function stopSpeakingStep(): void {
+  try {
+    if (isRunningInNativeApk() && typeof window.BenelgaNative?.stopSpeaking === 'function') {
+      window.BenelgaNative.stopSpeaking();
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function setDeviceKeepAwake(keep: boolean): void {
+  try {
+    if (isRunningInNativeApk() && typeof window.BenelgaNative?.setKeepScreenOn === 'function') {
+      window.BenelgaNative.setKeepScreenOn(keep);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function printRecipeDocument(jobName: string): void {
+  try {
+    if (isRunningInNativeApk() && typeof window.BenelgaNative?.printCurrentPage === 'function') {
+      window.BenelgaNative.printCurrentPage(jobName || 'Receitas da Benelga');
+      return;
+    }
+  } catch {
+    // fallback to browser print
+  }
+  if (typeof window !== 'undefined' && typeof window.print === 'function') {
+    window.print();
   }
 }
 

@@ -31,6 +31,13 @@ import {
 import { PAGE_INFO, Recipe } from '../data/benelgaData';
 import type { SiteWhatsAppSettings } from '../utils/catalogStore';
 import { trackLeadConversion } from '../utils/analyticsEngine';
+import {
+  isRunningInNativeApk,
+  printRecipeDocument,
+  setDeviceKeepAwake,
+  speakStepPortuguese,
+  stopSpeakingStep,
+} from '../utils/firebaseCloud';
 import { toThumb } from '../utils/media';
 import { buildWhatsAppUrl } from '../utils/whatsappHelper';
 import {
@@ -112,17 +119,12 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
   const [copiedState, setCopiedState] = useState<'none' | 'missing' | 'all'>('none');
 
   const stopSpeech = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    } catch {
-      // ignore
-    }
+    stopSpeakingStep();
     setSpeakingKey(null);
   }, []);
 
   const releaseWakeLock = useCallback(async () => {
+    setDeviceKeepAwake(false);
     try {
       if (wakeLockRef.current) {
         await wakeLockRef.current.release();
@@ -322,28 +324,22 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
   };
 
   const handleSpeakStep = (key: string, text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      if (speakingKey === key) {
-        stopSpeech();
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'pt-PT';
-      utter.rate = 0.98;
-      utter.onend = () => setSpeakingKey(null);
-      utter.onerror = () => setSpeakingKey(null);
-      setSpeakingKey(key);
-      window.speechSynthesis.speak(utter);
-    } catch {
-      setSpeakingKey(null);
+    if (speakingKey === key) {
+      stopSpeech();
+      return;
     }
+    const started = speakStepPortuguese(text);
+    setSpeakingKey(started ? key : null);
   };
 
   const handleToggleWakeLock = async () => {
     if (wakeActive) {
       await releaseWakeLock();
+      return;
+    }
+    if (isRunningInNativeApk()) {
+      setDeviceKeepAwake(true);
+      setWakeActive(true);
       return;
     }
     try {
@@ -487,7 +483,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
             <button
               type="button"
               className="rmodal-icon-btn"
-              onClick={() => window.print()}
+              onClick={() => printRecipeDocument(recipe.title)}
               aria-label="Imprimir publicação"
               title="Imprimir ficha"
             >
