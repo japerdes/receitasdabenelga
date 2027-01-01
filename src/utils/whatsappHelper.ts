@@ -4,7 +4,14 @@ export type WhatsAppIntent = 'general' | 'recipe' | 'suggestion' | 'partnership'
 
 export function sanitizePhoneDigits(input: string): string {
   const digits = (input || '').replace(/\D+/g, '');
-  return digits.length >= 9 ? digits : '351910994908';
+  return digits.length >= 9 ? digits : '';
+}
+
+export function hasConfiguredWhatsApp(settings?: SiteWhatsAppSettings): boolean {
+  return Boolean(
+    settings?.publicPhoneOptIn &&
+      sanitizePhoneDigits(settings.phoneDigits || settings.phoneDisplay).length >= 9
+  );
 }
 
 export function buildWhatsAppMessage(
@@ -34,6 +41,7 @@ export function buildWhatsAppUrl(
   opts?: { recipeTitle?: string; customText?: string }
 ): string {
   const digits = sanitizePhoneDigits(settings.phoneDigits || settings.phoneDisplay);
+  if (!digits) return '';
   const message = buildWhatsAppMessage(settings, intent, opts);
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }

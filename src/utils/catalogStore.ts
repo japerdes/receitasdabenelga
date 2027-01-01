@@ -31,6 +31,7 @@ export interface SiteBrandSettings {
 
 export interface SiteWhatsAppSettings {
   enabledFloating: boolean;
+  publicPhoneOptIn?: boolean;
   phoneDigits: string;
   phoneDisplay: string;
   welcomeGreeting: string;
@@ -75,9 +76,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsPayload = {
     canvasColor: '#fbf6ef',
   },
   whatsapp: {
-    enabledFloating: true,
-    phoneDigits: '351910994908',
-    phoneDisplay: PAGE_INFO.phoneDisplay,
+    enabledFloating: false,
+    publicPhoneOptIn: false,
+    phoneDigits: '',
+    phoneDisplay: '',
     welcomeGreeting:
       'Olá! Vi o site Receitas da Benelga e gostaria de falar com a Cláudia.',
     recipeQuestionTemplate:
@@ -143,13 +145,10 @@ const IDB_STORE = 'kv';
 const BC_CHANNEL_NAME = 'benelga_lab_sync_v1';
 const CATALOG_EVENT_NAME = 'benelga-catalog-updated';
 
-const REMOTE_RAW_CATALOG_URL =
-  'https://raw.githubusercontent.com/japerdes/receitasdabenelga/gh-pages/data/lab-catalog.json';
-
 export const DEFAULT_GH_CONFIG: GitHubPublishConfig = {
   token: '',
-  owner: 'japerdes',
-  repo: 'receitasdabenelga',
+  owner: '',
+  repo: '',
   branch: 'gh-pages',
 };
 
@@ -558,12 +557,19 @@ export function resolveSiteSettings(
   if (imageMap && imageMap[brand.logoImage]) {
     brand.logoImage = imageMap[brand.logoImage];
   }
+  const whatsapp: SiteWhatsAppSettings = {
+    ...DEFAULT_SITE_SETTINGS.whatsapp,
+    ...(raw?.whatsapp ?? {}),
+  };
+  if (raw?.whatsapp?.publicPhoneOptIn !== true) {
+    whatsapp.phoneDigits = '';
+    whatsapp.phoneDisplay = '';
+    whatsapp.enabledFloating = false;
+    whatsapp.publicPhoneOptIn = false;
+  }
   return {
     brand,
-    whatsapp: {
-      ...DEFAULT_SITE_SETTINGS.whatsapp,
-      ...(raw?.whatsapp ?? {}),
-    },
+    whatsapp,
     ads: {
       ...DEFAULT_SITE_SETTINGS.ads,
       ...(raw?.ads ?? {}),
@@ -915,11 +921,8 @@ export function useLiveCatalog(authContext?: { uid: string; isOwner: boolean } |
       }
       setCatalog(newest);
 
-      // Fetch live remote catalog JSON (raw GitHub Pages -> local ./data/ fallback)
-      const candidates = [
-        `${REMOTE_RAW_CATALOG_URL}?t=${Date.now()}`,
-        `./data/lab-catalog.json?t=${Date.now()}`,
-      ];
+      // Fetch live published catalog JSON from the site itself
+      const candidates = [`./data/lab-catalog.json?t=${Date.now()}`];
       for (const url of candidates) {
         try {
           const res = await fetch(url, { cache: 'no-store' });

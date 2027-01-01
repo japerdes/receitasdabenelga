@@ -38,7 +38,7 @@ import {
   slugifyPortuguese,
   SyncStatus,
 } from '../../utils/catalogStore';
-import { GoogleAuthState, OWNER_EMAIL } from '../../utils/firebaseCloud';
+import { GoogleAuthState } from '../../utils/firebaseCloud';
 import { useMeasuredResults } from '../../utils/analyticsEngine';
 import { toThumb } from '../../utils/media';
 import { extractStepSmartTimer, formatSmartQuantity } from '../../utils/smartKitchen';
@@ -264,8 +264,8 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
           <span className="lab-pin-icon">
             <FlaskConical size={28} />
           </span>
-          <h2>A verificar conta Google…</h2>
-          <p>A ligar ao Estúdio da Benelga com segurança.</p>
+          <h2>A verificar sessão…</h2>
+          <p>A validar permissões de acesso.</p>
         </div>
       </div>
     );
@@ -278,11 +278,8 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
           <span className="lab-pin-icon">
             <Lock size={28} />
           </span>
-          <h2>Estúdio • Receitas da Benelga</h2>
-          <p>
-            Inicie sessão com o Gmail da proprietária (<strong>{OWNER_EMAIL}</strong>) para editar
-            receitas e sincronizar tudo automaticamente com o site e a APK.
-          </p>
+          <h2>Área Reservada</h2>
+          <p>Inicie sessão com uma conta autorizada para continuar.</p>
           <button
             type="button"
             className="kapp-btn-ghost"
@@ -326,7 +323,7 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
             </span>
           )}
           <button type="button" className="kapp-chip" onClick={onGoToApp}>
-            Voltar à App Pública
+            Voltar à App
           </button>
         </div>
       </div>
@@ -340,11 +337,8 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
           <span className="lab-pin-icon">
             <Lock size={28} />
           </span>
-          <h2>Conta sem permissão de edição</h2>
-          <p>
-            Entrou como <strong>{auth.user.email}</strong>. Apenas a conta oficial da proprietária
-            (<strong>{OWNER_EMAIL}</strong>) pode alterar e sincronizar o site.
-          </p>
+          <h2>Acesso Restrito</h2>
+          <p>A conta selecionada não tem permissão para aceder a esta área reservada.</p>
           <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
               type="button"
@@ -354,10 +348,10 @@ export const OwnerLabStudio: React.FC<OwnerLabStudioProps> = ({
                 await auth.signIn();
               }}
             >
-              Trocar de conta Google
+              Trocar de conta
             </button>
             <button type="button" className="kapp-btn-ghost" onClick={onGoToApp}>
-              Abrir App Pública
+              Voltar à App
             </button>
           </div>
         </div>

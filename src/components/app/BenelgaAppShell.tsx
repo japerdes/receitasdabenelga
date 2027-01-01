@@ -157,33 +157,35 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
             <img src={toThumb(PAGE_INFO.avatar)} alt={PAGE_INFO.creator} />
             <div>
               <strong>Receitas da Benelga</strong>
-              <span>{mode === 'lab' ? 'Laboratório' : 'App da Cozinha'}</span>
+              <span>{mode === 'lab' && auth.isOwner ? 'Laboratório' : 'App da Cozinha'}</span>
             </div>
           </div>
         </div>
 
-        <div className="kapp-mode-segment" role="tablist" aria-label="Alternar entre App e Laboratório">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'app'}
-            className={`kapp-mode-pill ${mode === 'app' ? 'is-active' : ''}`}
-            onClick={() => onModeChange('app')}
-          >
-            <CookingPot size={15} />
-            <span>App Pública</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'lab'}
-            className={`kapp-mode-pill is-lab ${mode === 'lab' ? 'is-active' : ''}`}
-            onClick={() => onModeChange('lab')}
-          >
-            <FlaskConical size={15} />
-            <span>Laboratório</span>
-          </button>
-        </div>
+        {auth.isOwner && (
+          <div className="kapp-mode-segment" role="tablist" aria-label="Alternar entre App e Laboratório">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'app'}
+              className={`kapp-mode-pill ${mode === 'app' ? 'is-active' : ''}`}
+              onClick={() => onModeChange('app')}
+            >
+              <CookingPot size={15} />
+              <span>App da Cozinha</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'lab'}
+              className={`kapp-mode-pill is-lab ${mode === 'lab' ? 'is-active' : ''}`}
+              onClick={() => onModeChange('lab')}
+            >
+              <FlaskConical size={15} />
+              <span>Laboratório</span>
+            </button>
+          </div>
+        )}
 
         <div className="kapp-topbar-right">
           {nextTimer && (
@@ -215,7 +217,7 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
               type="button"
               className="kapp-back-btn"
               onClick={() => void auth.signOut()}
-              title={`Sessão iniciada como ${auth.user.email} — clicar para sair`}
+              title="Terminar sessão"
               style={{ padding: '0.32rem 0.72rem 0.32rem 0.38rem' }}
             >
               {auth.user.photoURL && (
@@ -234,7 +236,7 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
                 type="button"
                 className="kapp-back-btn"
                 onClick={() => void auth.signIn()}
-                title="Entrar com Google / Gmail"
+                title="Iniciar sessão para sincronizar favoritos"
               >
                 <span>Entrar</span>
               </button>
@@ -288,6 +290,7 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
           onRemoveTimer={(id) => setTimers((prev) => prev.filter((t) => t.id !== id))}
           onOpenLab={() => onModeChange('lab')}
           whatsapp={siteSettings.whatsapp}
+          isOwner={auth.isOwner}
         />
       ) : (
         <OwnerLabStudio
@@ -359,15 +362,17 @@ export const BenelgaAppShell: React.FC<BenelgaAppShellProps> = ({
           {savedIds.length > 0 && <span className="kapp-dock-badge">{savedIds.length}</span>}
         </button>
 
-        <button
-          type="button"
-          className={`kapp-dock-btn ${mode === 'lab' ? 'is-active' : ''}`}
-          aria-label="Laboratório da Proprietária"
-          title="Laboratório"
-          onClick={() => onModeChange('lab')}
-        >
-          <FlaskConical size={20} />
-        </button>
+        {auth.isOwner && (
+          <button
+            type="button"
+            className={`kapp-dock-btn ${mode === 'lab' ? 'is-active' : ''}`}
+            aria-label="Laboratório"
+            title="Laboratório"
+            onClick={() => onModeChange('lab')}
+          >
+            <FlaskConical size={20} />
+          </button>
+        )}
       </nav>
     </div>
   );

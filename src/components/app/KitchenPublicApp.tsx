@@ -27,7 +27,7 @@ import {
   stopSpeakingStep,
 } from '../../utils/firebaseCloud';
 import { toThumb } from '../../utils/media';
-import { buildWhatsAppUrl } from '../../utils/whatsappHelper';
+import { buildWhatsAppUrl, hasConfiguredWhatsApp } from '../../utils/whatsappHelper';
 import {
   extractStepSmartTimer,
   formatSmartQuantity,
@@ -52,6 +52,7 @@ interface KitchenPublicAppProps {
   onRemoveTimer: (id: string) => void;
   onOpenLab: () => void;
   whatsapp?: SiteWhatsAppSettings;
+  isOwner?: boolean;
 }
 
 const PANTRY_CHIPS = ['alho', 'banana', 'frango', 'polvo', 'limão', 'abacate', 'canela', 'queijo'];
@@ -78,6 +79,7 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
   onRemoveTimer,
   onOpenLab,
   whatsapp,
+  isOwner = false,
 }) => {
   const [discoverFilter, setDiscoverFilter] = useState<DiscoverFilter>('all');
   const [query, setQuery] = useState('');
@@ -402,7 +404,7 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
                       <span>{isSpeaking ? 'A ler…' : 'Ler passo'}</span>
                     </button>
                   </div>
-                  {whatsapp && (
+                  {hasConfiguredWhatsApp(whatsapp) && whatsapp && (
                     <a
                       href={buildWhatsAppUrl(whatsapp, 'recipe', {
                         recipeTitle: playerRecipe.title,
@@ -487,7 +489,7 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
                 </p>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-                  {whatsapp && (
+                  {hasConfiguredWhatsApp(whatsapp) && whatsapp && (
                     <a
                       href={buildWhatsAppUrl(whatsapp, 'recipe', {
                         recipeTitle: playerRecipe.title,
@@ -632,9 +634,11 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
                   <button
                     type="button"
                     className="kapp-slide-check"
-                    onClick={onOpenLab}
-                    title="Abrir Laboratório da Proprietária"
-                    aria-label="Abrir Laboratório da Proprietária"
+                    onClick={() =>
+                      isOwner ? onOpenLab() : featuredWritten && openRecipePlayer(featuredWritten)
+                    }
+                    title={isOwner ? 'Abrir Laboratório' : 'Começar a cozinhar'}
+                    aria-label={isOwner ? 'Abrir Laboratório' : 'Começar a cozinhar'}
                   >
                     <Check size={18} />
                   </button>
@@ -653,9 +657,9 @@ export const KitchenPublicApp: React.FC<KitchenPublicAppProps> = ({
                 <button
                   type="button"
                   className="kapp-circle-btn"
-                  onClick={onOpenLab}
-                  title="Laboratório de Receitas (Proprietário)"
-                  aria-label="Abrir Laboratório"
+                  onClick={() => (isOwner ? onOpenLab() : onTabChange('tools'))}
+                  title={isOwner ? 'Abrir Laboratório' : 'Utensílios de Cozinha'}
+                  aria-label={isOwner ? 'Abrir Laboratório' : 'Abrir Utensílios de Cozinha'}
                 >
                   <CookingPot size={18} />
                 </button>

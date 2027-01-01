@@ -21,7 +21,7 @@ import { PAGE_INFO } from '../data/benelgaData';
 import type { SiteBrandSettings, SiteWhatsAppSettings } from '../utils/catalogStore';
 import { trackLeadConversion } from '../utils/analyticsEngine';
 import { toThumb } from '../utils/media';
-import { buildWhatsAppUrl } from '../utils/whatsappHelper';
+import { buildWhatsAppUrl, hasConfiguredWhatsApp } from '../utils/whatsappHelper';
 
 interface NavbarProps {
   savedCount: number;
@@ -31,6 +31,7 @@ interface NavbarProps {
   onOpenLab?: () => void;
   brand?: SiteBrandSettings;
   whatsapp?: SiteWhatsAppSettings;
+  isOwner?: boolean;
 }
 
 const NAV_ITEMS = [
@@ -54,6 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenLab,
   brand,
   whatsapp,
+  isOwner = false,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('inicio');
@@ -160,7 +162,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const avatarThumb = toThumb(brand?.logoImage || PAGE_INFO.avatar);
   const siteName = brand?.siteName || PAGE_INFO.name;
   const creatorName = brand?.creatorName || PAGE_INFO.creator;
-  const waHref = whatsapp ? buildWhatsAppUrl(whatsapp, 'general') : PAGE_INFO.whatsappUrl;
+  const hasWa = hasConfiguredWhatsApp(whatsapp);
+  const waHref = hasWa && whatsapp ? buildWhatsAppUrl(whatsapp, 'general') : '';
 
   return (
     <>
@@ -239,11 +242,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 background: 'linear-gradient(135deg, #f9afa2 0%, #c8eedc 100%)',
                 color: '#161514',
               }}
-              aria-label="Abrir App da Cozinha & Laboratório"
+              aria-label="Abrir App da Cozinha"
               onClick={onOpenApp}
             >
               <CookingPot size={18} />
-              <span className="vnav-tooltip">App &amp; Laboratório</span>
+              <span className="vnav-tooltip">App da Cozinha</span>
             </button>
           )}
 
@@ -258,18 +261,31 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="vnav-tooltip">Meu Caderno ({savedCount})</span>
           </button>
 
-          <a
-            href={waHref}
-            target="_blank"
-            rel="noreferrer"
-            className="vnav-btn vnav-social"
-            style={{ color: '#1f8b4c' }}
-            aria-label="WhatsApp direto Receitas da Benelga"
-            onClick={() => trackLeadConversion({ channel: 'whatsapp', intent: 'navbar_dock' })}
-          >
-            <MessageCircle size={16} />
-            <span className="vnav-tooltip">WhatsApp</span>
-          </a>
+          {hasWa && waHref ? (
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noreferrer"
+              className="vnav-btn vnav-social"
+              style={{ color: '#1f8b4c' }}
+              aria-label="WhatsApp direto Receitas da Benelga"
+              onClick={() => trackLeadConversion({ channel: 'whatsapp', intent: 'navbar_dock' })}
+            >
+              <MessageCircle size={16} />
+              <span className="vnav-tooltip">WhatsApp</span>
+            </a>
+          ) : (
+            <a
+              href={`mailto:${PAGE_INFO.email}`}
+              className="vnav-btn vnav-social"
+              style={{ color: '#b95838' }}
+              aria-label="Email Oficial Receitas da Benelga"
+              onClick={() => trackLeadConversion({ channel: 'email', intent: 'navbar_dock' })}
+            >
+              <Mail size={16} />
+              <span className="vnav-tooltip">Email</span>
+            </a>
+          )}
 
           <a
             href={PAGE_INFO.facebookUrl}
@@ -404,7 +420,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Abrir App da Cozinha</span>
                 </button>
               )}
-              {onOpenLab && (
+              {isOwner && onOpenLab && (
                 <button
                   type="button"
                   className="btn-secondary mnav-drawer-saved"
@@ -414,7 +430,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                 >
                   <FlaskConical size={15} />
-                  <span>Laboratório (Gmail)</span>
+                  <span>Laboratório</span>
                 </button>
               )}
               <a
@@ -438,19 +454,33 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>Meu Caderno ({savedCount})</span>
               </button>
               <div className="mnav-drawer-socials">
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="nav-icon-btn"
-                  style={{ color: '#1f8b4c' }}
-                  aria-label="WhatsApp Receitas da Benelga"
-                  onClick={() =>
-                    trackLeadConversion({ channel: 'whatsapp', intent: 'navbar_mobile' })
-                  }
-                >
-                  <MessageCircle size={16} />
-                </a>
+                {hasWa && waHref ? (
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="nav-icon-btn"
+                    style={{ color: '#1f8b4c' }}
+                    aria-label="WhatsApp Receitas da Benelga"
+                    onClick={() =>
+                      trackLeadConversion({ channel: 'whatsapp', intent: 'navbar_mobile' })
+                    }
+                  >
+                    <MessageCircle size={16} />
+                  </a>
+                ) : (
+                  <a
+                    href={`mailto:${PAGE_INFO.email}`}
+                    className="nav-icon-btn"
+                    style={{ color: '#b95838' }}
+                    aria-label="Email Oficial Receitas da Benelga"
+                    onClick={() =>
+                      trackLeadConversion({ channel: 'email', intent: 'navbar_mobile' })
+                    }
+                  >
+                    <Mail size={16} />
+                  </a>
+                )}
                 <a
                   href={PAGE_INFO.facebookUrl}
                   target="_blank"

@@ -82,9 +82,9 @@ export const LegalPrivacyModal: React.FC<LegalPrivacyModalProps> = ({
           <section>
             <h3>3. Google Analytics 4 &amp; Modo de Consentimento (RGPD)</h3>
             <p>
-              Utilizamos o <strong>Google Analytics 4</strong> (<code>G-HEJFLR6ZVT</code>) para
-              estatísticas agregadas de utilização e o <strong>Google Consent Mode v2</strong> para
-              respeitar a sua escolha entre <em>Aceitar</em> e <em>Apenas essenciais</em>.
+              Utilizamos o <strong>Google Analytics 4</strong> para estatísticas agregadas de
+              utilização e o <strong>Google Consent Mode v2</strong> para respeitar a sua escolha
+              entre <em>Aceitar</em> e <em>Apenas essenciais</em>.
             </p>
           </section>
 

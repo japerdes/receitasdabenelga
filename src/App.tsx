@@ -435,6 +435,7 @@ export default function App() {
           onOpenLab={() => handleModeChange('lab')}
           brand={live.siteSettings.brand}
           whatsapp={live.siteSettings.whatsapp}
+          isOwner={auth.isOwner}
         />
 
         <main>

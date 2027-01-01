@@ -39,7 +39,7 @@ import {
   stopSpeakingStep,
 } from '../utils/firebaseCloud';
 import { toThumb } from '../utils/media';
-import { buildWhatsAppUrl } from '../utils/whatsappHelper';
+import { buildWhatsAppUrl, hasConfiguredWhatsApp } from '../utils/whatsappHelper';
 import {
   buildShoppingListText,
   extractStepSmartTimer,
@@ -712,34 +712,30 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
               </div>
 
               <div className="rmodal-identity-links">
-                <a
-                  href={
-                    whatsapp
-                      ? buildWhatsAppUrl(whatsapp, 'recipe', { recipeTitle: recipe.title })
-                      : `${PAGE_INFO.whatsappUrl}?text=${encodeURIComponent(
-                          `Olá Cláudia! Estava a ver a receita «${recipe.title}» no site Receitas da Benelga e queria tirar uma dúvida.`
-                        )}`
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rmodal-inline-action"
-                  style={{
-                    background: '#e6f6ec',
-                    borderColor: 'rgba(31, 139, 76, 0.35)',
-                    color: '#176c3a',
-                  }}
-                  onClick={() =>
-                    trackLeadConversion({
-                      channel: 'whatsapp',
-                      intent: 'recipe_modal',
-                      recipeId: recipe.id,
-                      recipeTitle: recipe.title,
-                    })
-                  }
-                >
-                  <MessageCircle size={14} />
-                  <span>Perguntar no WhatsApp</span>
-                </a>
+                {hasConfiguredWhatsApp(whatsapp) && whatsapp && (
+                  <a
+                    href={buildWhatsAppUrl(whatsapp, 'recipe', { recipeTitle: recipe.title })}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rmodal-inline-action"
+                    style={{
+                      background: '#e6f6ec',
+                      borderColor: 'rgba(31, 139, 76, 0.35)',
+                      color: '#176c3a',
+                    }}
+                    onClick={() =>
+                      trackLeadConversion({
+                        channel: 'whatsapp',
+                        intent: 'recipe_modal',
+                        recipeId: recipe.id,
+                        recipeTitle: recipe.title,
+                      })
+                    }
+                  >
+                    <MessageCircle size={14} />
+                    <span>Perguntar no WhatsApp</span>
+                  </a>
+                )}
                 <a
                   href={`https://wa.me/?text=${shareText}`}
                   target="_blank"
@@ -1237,34 +1233,30 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
               </p>
 
               <div className="rmodal-authentic-actions">
-                <a
-                  href={
-                    whatsapp
-                      ? buildWhatsAppUrl(whatsapp, 'recipe', { recipeTitle: recipe.title })
-                      : `${PAGE_INFO.whatsappUrl}?text=${encodeURIComponent(
-                          `Olá Cláudia! Estava a ver a publicação «${recipe.title}» no site Receitas da Benelga e queria tirar uma dúvida.`
-                        )}`
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-secondary"
-                  style={{
-                    background: '#e6f6ec',
-                    borderColor: 'rgba(31, 139, 76, 0.35)',
-                    color: '#176c3a',
-                  }}
-                  onClick={() =>
-                    trackLeadConversion({
-                      channel: 'whatsapp',
-                      intent: 'recipe_modal_post',
-                      recipeId: recipe.id,
-                      recipeTitle: recipe.title,
-                    })
-                  }
-                >
-                  <MessageCircle size={15} />
-                  <span>Perguntar no WhatsApp</span>
-                </a>
+                {hasConfiguredWhatsApp(whatsapp) && whatsapp && (
+                  <a
+                    href={buildWhatsAppUrl(whatsapp, 'recipe', { recipeTitle: recipe.title })}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-secondary"
+                    style={{
+                      background: '#e6f6ec',
+                      borderColor: 'rgba(31, 139, 76, 0.35)',
+                      color: '#176c3a',
+                    }}
+                    onClick={() =>
+                      trackLeadConversion({
+                        channel: 'whatsapp',
+                        intent: 'recipe_modal_post',
+                        recipeId: recipe.id,
+                        recipeTitle: recipe.title,
+                      })
+                    }
+                  >
+                    <MessageCircle size={15} />
+                    <span>Perguntar no WhatsApp</span>
+                  </a>
+                )}
                 <a
                   href={recipe.reelUrl ?? recipe.facebookUrl}
                   target="_blank"

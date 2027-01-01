@@ -8,6 +8,7 @@ import {
   Heart,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
   Send,
   ShieldCheck,
@@ -21,7 +22,7 @@ import { PAGE_INFO } from '../data/benelgaData';
 import type { SiteWhatsAppSettings } from '../utils/catalogStore';
 import { trackLeadConversion } from '../utils/analyticsEngine';
 import { toThumb } from '../utils/media';
-import { buildWhatsAppUrl } from '../utils/whatsappHelper';
+import { buildWhatsAppUrl, hasConfiguredWhatsApp } from '../utils/whatsappHelper';
 import { useRecaptcha } from './RecaptchaProvider';
 
 const TOPICS = [
@@ -97,7 +98,7 @@ export const FooterContact: React.FC<FooterContactProps> = ({
   const [name, setName] = useState('');
   const [topic, setTopic] = useState(TOPICS[0].id);
   const [message, setMessage] = useState('');
-  const [channel, setChannel] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [channel, setChannel] = useState<'whatsapp' | 'messenger' | 'email'>('email');
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<'idle' | 'verified' | 'error'>('idle');
@@ -149,23 +150,43 @@ export const FooterContact: React.FC<FooterContactProps> = ({
     trackLeadConversion({ channel: 'form', intent: topic });
   };
 
+  const hasWa = hasConfiguredWhatsApp(whatsapp);
   const composedText = `Olá Cláudia! Sou ${name.trim() || 'um leitor do blogue'} (${topic}):\n\n${message.trim()}`;
-  const whatsappSendUrl = whatsapp
-    ? buildWhatsAppUrl(whatsapp, 'custom', { customText: composedText })
-    : `${PAGE_INFO.whatsappUrl}?text=${encodeURIComponent(composedText)}`;
+  const whatsappSendUrl =
+    hasWa && whatsapp
+      ? buildWhatsAppUrl(whatsapp, 'custom', { customText: composedText })
+      : '';
+  const messengerSendUrl = 'https://m.me/receitasdabenelga';
   const mailtoSendUrl = `mailto:${PAGE_INFO.email}?subject=${encodeURIComponent(
     `[Receitas da Benelga] ${topic} — ${name.trim()}`
   )}&body=${encodeURIComponent(composedText)}`;
-  const primarySendUrl = channel === 'whatsapp' ? whatsappSendUrl : mailtoSendUrl;
-  const resolvedChannels = DIRECT_CHANNELS.map((ch) =>
-    ch.id === 'whatsapp'
-      ? {
-          ...ch,
-          value: whatsapp?.phoneDisplay || ch.value,
-          href: whatsapp ? buildWhatsAppUrl(whatsapp, 'general') : ch.href,
-        }
-      : ch
-  );
+  const primarySendUrl =
+    channel === 'whatsapp' && whatsappSendUrl
+      ? whatsappSendUrl
+      : channel === 'messenger'
+        ? messengerSendUrl
+        : mailtoSendUrl;
+  const resolvedChannels = DIRECT_CHANNELS.map((ch) => {
+    if (ch.id !== 'whatsapp') return ch;
+    if (hasWa && whatsapp) {
+      return {
+        ...ch,
+        value: whatsapp.phoneDisplay || ch.value,
+        href: buildWhatsAppUrl(whatsapp, 'general'),
+      };
+    }
+    return {
+      id: 'messenger',
+      label: 'Messenger',
+      value: PAGE_INFO.handle,
+      meta: 'Mensagem na página',
+      href: messengerSendUrl,
+      external: true,
+      accent: 'var(--louro-green)',
+      tint: 'color-mix(in srgb, var(--louro-green) 13%, transparent)',
+      Icon: MessageCircle,
+    };
+  });
 
   // Signature #7 — Split header + Fanned 4-channel cards + Postcard landing & Seal stamp
   useEffect(() => {
@@ -294,7 +315,7 @@ export const FooterContact: React.FC<FooterContactProps> = ({
             </span>
             <div>
               <small>Localização &amp; Origem</small>
-              <strong>Ourém, Portugal • 2490-050</strong>
+              <strong>Ourém, Portugal</strong>
               <span>{PAGE_INFO.creator} • Raízes em Angola</span>
             </div>
           </div>
@@ -468,14 +489,25 @@ export const FooterContact: React.FC<FooterContactProps> = ({
 
             <div className="postcard-submit-row">
               <div className="channel-switch" role="group" aria-label="Canal de envio preferido">
-                <button
-                  type="button"
-                  className={`channel-btn ${channel === 'whatsapp' ? 'active' : ''}`}
-                  onClick={() => setChannel('whatsapp')}
-                >
-                  <Phone size={14} />
-                  <span>WhatsApp</span>
-                </button>
+                {hasWa ? (
+                  <button
+                    type="button"
+                    className={`channel-btn ${channel === 'whatsapp' ? 'active' : ''}`}
+                    onClick={() => setChannel('whatsapp')}
+                  >
+                    <Phone size={14} />
+                    <span>WhatsApp</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={`channel-btn ${channel === 'messenger' ? 'active' : ''}`}
+                    onClick={() => setChannel('messenger')}
+                  >
+                    <MessageCircle size={14} />
+                    <span>Messenger</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className={`channel-btn ${channel === 'email' ? 'active' : ''}`}
@@ -508,18 +540,39 @@ export const FooterContact: React.FC<FooterContactProps> = ({
                 {status === 'verified' && (
                   <a
                     href={primarySendUrl}
-                    target={channel === 'whatsapp' ? '_blank' : undefined}
-                    rel={channel === 'whatsapp' ? 'noreferrer' : undefined}
+                    target={channel === 'email' ? undefined : '_blank'}
+                    rel={channel === 'email' ? undefined : 'noreferrer'}
                     className="btn-primary form-send-now"
-                    onClick={() =>
+                    onClick={() => {
+                      if (channel === 'messenger') {
+                        void navigator.clipboard?.writeText(composedText).catch(() => undefined);
+                      }
                       trackLeadConversion({
-                        channel: channel === 'whatsapp' ? 'whatsapp' : 'email',
+                        channel:
+                          channel === 'whatsapp'
+                            ? 'whatsapp'
+                            : channel === 'messenger'
+                              ? 'facebook'
+                              : 'email',
                         intent: `postal_${topic}`,
-                      })
-                    }
+                      });
+                    }}
                   >
-                    {channel === 'whatsapp' ? <Phone size={14} /> : <Mail size={14} />}
-                    <span>Abrir {channel === 'whatsapp' ? 'WhatsApp' : 'Email'}</span>
+                    {channel === 'whatsapp' ? (
+                      <Phone size={14} />
+                    ) : channel === 'messenger' ? (
+                      <MessageCircle size={14} />
+                    ) : (
+                      <Mail size={14} />
+                    )}
+                    <span>
+                      Abrir{' '}
+                      {channel === 'whatsapp'
+                        ? 'WhatsApp'
+                        : channel === 'messenger'
+                          ? 'Messenger'
+                          : 'Email'}
+                    </span>
                   </a>
                 )}
               </div>

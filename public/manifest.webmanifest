@@ -1,7 +1,7 @@
 {
-  "name": "Receitas da Benelga — App & Laboratório",
+  "name": "Receitas da Benelga — App da Cozinha",
   "short_name": "Benelga App",
-  "description": "App oficial de receitas e utensílios de cozinha de Cláudia Marinela com laboratório de publicação para o site receitasdabenelga.com.",
+  "description": "App oficial de receitas e utensílios de cozinha de Cláudia Marinela — Receitas da Benelga.",
   "lang": "pt-PT",
   "start_url": "./#app",
   "scope": "./",
@@ -30,9 +30,9 @@
       "url": "./#app"
     },
     {
-      "name": "Laboratório",
-      "short_name": "Laboratório",
-      "url": "./#laboratorio"
+      "name": "Blogue de Receitas",
+      "short_name": "Blogue",
+      "url": "./#receitas"
     }
   ]
 }

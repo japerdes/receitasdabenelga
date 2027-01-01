@@ -130,7 +130,7 @@ export function syncDocumentSeo(opts: {
   let canonical = `${SITE_ORIGIN}/`;
 
   if (routeMode === 'lab') {
-    title = `Laboratório • ${siteSettings.brand.siteName}`;
+    title = `Área Reservada • ${siteSettings.brand.siteName}`;
   } else if (routeMode === 'app') {
     title = `App da Cozinha • ${siteSettings.brand.siteName}`;
     canonical = `${SITE_ORIGIN}/#app`;
