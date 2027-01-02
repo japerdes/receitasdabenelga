@@ -17,3 +17,8 @@ android-apk/app/build/
 android-apk/local.properties
 android-apk/keystore/
 android-apk/app/google-services.json
+
+# Amazon KDP Book large binary outputs & extracted high-res print media
+livro-kdp-eu-e-365-sabores/media/
+livro-kdp-eu-e-365-sabores/build/
+livro-kdp-eu-e-365-sabores/output/
