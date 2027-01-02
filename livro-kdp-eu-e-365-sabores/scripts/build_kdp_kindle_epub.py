@@ -408,12 +408,11 @@ def build_epub(data: dict[str, Any]) -> None:
               <h1>Eu e <span class="accent">365</span> Sabores</h1>
               <p class="subtitle">Um ano inteiro à mesa entre as raízes de Angola e o coração de Portugal</p>
               <p><strong>Cláudia Marinela</strong><br/><em>Receitas da Benelga</em></p>
-              <p>Ourém, Portugal · 2027</p>
+              <p>2027</p>
             </div>
             <hr/>
             <h2>Ficha Técnica</h2>
             <p><strong>Direitos de Autor:</strong> © 2027 Cláudia Marinela — Receitas da Benelga. Todos os direitos reservados.</p>
-            <p><strong>Revisão ortográfica:</strong> Português Europeu (PT-PT, Acordo Ortográfico de 1990).</p>
             <p><strong>Fotografias:</strong> Arquivo original @receitasdabenelga.</p>
             <p><strong>Website oficial:</strong> receitasdabenelga.com</p>
             <p class="sig-footer">{xesc(SIGNATURE)}</p>""",

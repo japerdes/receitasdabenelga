@@ -290,11 +290,9 @@ def build_interior_html(data: dict[str, Any]) -> tuple[str, int]:
         <p><strong>Subtítulo:</strong> Um ano inteiro à mesa entre as raízes de Angola e o coração de Portugal</p>
         <p><strong>Autora:</strong> Cláudia Marinela</p>
         <p><strong>Nome artístico / Marca:</strong> Receitas da Benelga</p>
-        <p><strong>Direção editorial, paginação e revisão ortográfica:</strong> Português Europeu (PT-PT, Acordo Ortográfico de 1990)</p>
         <p><strong>Fotografias:</strong> Arquivo original <em>@receitasdabenelga</em></p>
         <p><strong>Formato de impressão:</strong> 7&quot; × 10&quot; (17,78 × 25,4 cm) — Amazon KDP</p>
         <p><strong>Ano de edição:</strong> 2027 · 1.ª Edição</p>
-        <p><strong>Local:</strong> Ourém, Portugal</p>
         <p><strong>ISBN (Capa Mole / Capa Dura):</strong> ___________________________</p>
         <p><strong>Depósito Legal:</strong> ___________________________</p>
         <div class="copyright-legal">
