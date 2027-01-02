@@ -240,6 +240,8 @@ export const ReelsVideoSection: React.FC = () => {
             onMouseLeave={() => setIsHovered(false)}
           >
             <div className="vstudio-phone-screen">
+              <div className="vstudio-island" aria-hidden="true" />
+
               {/* 8 Segmented Auto-Advancing Progress Bars */}
               <div className="vstudio-progress-bars" role="tablist" aria-label="Progresso dos Reels">
                 {REELS_SHOWCASE.map((item, idx) => (
@@ -266,7 +268,7 @@ export const ReelsVideoSection: React.FC = () => {
               <div className="vstudio-story-top">
                 <div className="vstudio-story-author">
                   <img
-                    src={toThumb(PAGE_INFO.avatar)}
+                    src={toThumb('images/benelga/tempero-caseiro.webp')}
                     alt={PAGE_INFO.creator}
                     loading="lazy"
                     decoding="async"
@@ -276,15 +278,39 @@ export const ReelsVideoSection: React.FC = () => {
                     <span>{PAGE_INFO.handle}</span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="vstudio-pause-btn"
-                  onClick={() => setIsPaused((p) => !p)}
-                  aria-label={isPaused ? 'Retomar reprodução automática' : 'Pausar reprodução automática'}
-                >
-                  {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
-                </button>
+
+                <div className="vstudio-top-actions">
+                  <span className="vstudio-count-pill">
+                    {String(activeIdx + 1).padStart(2, '0')}/{String(REELS_SHOWCASE.length).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    className="vstudio-pause-btn"
+                    onClick={() => setIsPaused((p) => !p)}
+                    aria-label={isPaused ? 'Retomar reprodução automática' : 'Pausar reprodução automática'}
+                  >
+                    {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
+                  </button>
+                </div>
               </div>
+
+              {/* Subtle Quick-Step Frosted Chevrons */}
+              <button
+                type="button"
+                className="vstudio-screen-nav is-prev"
+                onClick={() => handleStep(-1)}
+                aria-label="Reel anterior"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                className="vstudio-screen-nav is-next"
+                onClick={() => handleStep(1)}
+                aria-label="Próximo Reel"
+              >
+                <ChevronRight size={16} />
+              </button>
 
               {/* Active Dish Image with Subtle Ken Burns Motion */}
               <img
@@ -297,39 +323,55 @@ export const ReelsVideoSection: React.FC = () => {
               />
               <div className="vstudio-phone-shade" aria-hidden="true" />
 
-              {/* Bottom Overlay Controls */}
+              {/* Bottom Frosted-Glass Story Dock */}
               <div className="vstudio-phone-bottom">
-                <div className="vstudio-phone-chips">
-                  <span className="vstudio-chip-dark">{activeReel.tag}</span>
-                  <span className="vstudio-chip-dark">
-                    <Eye size={12} /> {activeReel.views}
-                  </span>
-                </div>
-
-                {activeReel.audio && (
-                  <div className="vstudio-phone-audio">
-                    <Music2 size={12} />
-                    <span>{activeReel.audio}</span>
+                <div className="vstudio-phone-dock">
+                  <div className="vstudio-phone-chips">
+                    <span className="vstudio-chip-dark vstudio-chip-accent">{activeReel.tag}</span>
+                    <span className="vstudio-chip-dark vstudio-chip-glass">
+                      <Eye size={12} /> {activeReel.views}
+                    </span>
+                    {activeReel.duration && activeReel.duration !== 'Reel' && (
+                      <span className="vstudio-chip-dark vstudio-chip-glass">
+                        <Clock size={11} /> {activeReel.duration}
+                      </span>
+                    )}
                   </div>
-                )}
 
-                <a
-                  href={activeReel.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="vstudio-watch-btn"
-                  onClick={() =>
-                    trackRecipeView({
-                      id: `video-${activeReel.id}`,
-                      title: activeReel.title,
-                      category: 'video',
-                    })
-                  }
-                >
-                  <Play size={15} fill="currentColor" />
-                  <span>Assistir Reel Original</span>
-                  <ExternalLink size={13} />
-                </a>
+                  <h4 className="vstudio-phone-title">{activeReel.title}</h4>
+
+                  {activeReel.audio && (
+                    <div className="vstudio-phone-audio">
+                      <span className="vstudio-audio-eq" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <Music2 size={12} className="vstudio-audio-icon" />
+                      <span className="vstudio-audio-text">{activeReel.audio}</span>
+                    </div>
+                  )}
+
+                  <a
+                    href={activeReel.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="vstudio-watch-btn"
+                    onClick={() =>
+                      trackRecipeView({
+                        id: `video-${activeReel.id}`,
+                        title: activeReel.title,
+                        category: 'video',
+                      })
+                    }
+                  >
+                    <span className="vstudio-watch-play" aria-hidden="true">
+                      <Play size={12} fill="currentColor" style={{ marginLeft: 1 }} />
+                    </span>
+                    <span>Assistir Reel Original</span>
+                    <ExternalLink size={13} className="vstudio-watch-ext" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
